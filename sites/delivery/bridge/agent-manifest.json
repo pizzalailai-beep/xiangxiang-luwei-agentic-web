@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "delivery_service"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

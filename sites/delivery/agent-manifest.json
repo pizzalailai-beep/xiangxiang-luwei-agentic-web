@@ -1,0 +1,83 @@
+{
+  "brand": "Xiangxiang Delivery Assistant",
+  "networks": [
+    {
+      "name": "delivery_service",
+      "front_man": "delivery_assistant",
+      "hocon": "./delivery_service.network.json",
+      "description": "Delivery & cold-chain shipping for Xiangxiang Luwei: quote local Taichung runner delivery or Taiwan cold-chain frozen shipping (free from NT$1,200 on the main island), dispatch a demo delivery and track it.",
+      "tags": [
+        "agentified-website",
+        "delivery",
+        "logistics",
+        "taiwan"
+      ],
+      "sample_queries": [
+        "How much is local delivery to Xitun District?",
+        "How much is cold-chain shipping to the main island for NT$900 of frozen packs?",
+        "Is shipping free for NT$1,300 of frozen packs to the main island?",
+        "Track shipment TW-LC1001.",
+        "請問寄到離島的低溫宅配運費是多少？"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This site calls no other site. Its customer site and merchant site call it through the action bridge, which lists those two origins as callers."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "delivery_service",
+    "front_man": "delivery_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1f6fa8"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "delivery_service",
+        "front_man": "delivery_assistant",
+        "aliases": [
+          "delivery_service",
+          "delivery_assistant"
+        ],
+        "url": "delivery_service"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_delivery_state",
+      "quote_local_delivery",
+      "quote_cold_chain",
+      "track_shipment",
+      "dispatch_demo_delivery"
+    ]
+  }
+}

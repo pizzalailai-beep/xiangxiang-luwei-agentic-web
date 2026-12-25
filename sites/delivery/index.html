@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Xiangxiang Delivery & Cold-Chain Shipping: local Taichung runner delivery and Taiwan cold-chain frozen shipping with free shipping from NT$1,200. Quotes, demo dispatch and live tracking, in English or Traditional Chinese. Demo data.">
+    <title>Xiangxiang Delivery 鄉香外送與低溫宅配 · Taichung &amp; Taiwan</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="script.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body class="delivery-site">
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="#" aria-label="Xiangxiang Delivery 鄉香外送">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>
+          </span>
+          <span class="brand-zh">鄉香外送</span><span class="brand-en">Xiangxiang Delivery</span>
+        </a>
+        <nav aria-label="Main navigation" data-i18n-attr="aria-label:nav_label">
+          <a href="#quote" data-i18n="nav_quote">Quotes</a>
+          <a href="#dispatch" data-i18n="nav_dispatch">Dispatch</a>
+          <a href="#tracking" data-i18n="nav_tracking">Tracking</a>
+          <a href="#assistant" data-i18n="nav_ask">Ask us</a>
+        </nav>
+        <button id="lang-toggle" class="lang-toggle" type="button" aria-label="Switch language to Traditional Chinese" data-i18n-attr="aria-label:lang_switch_label">
+          <span class="lang-zh">繁體中文</span><span class="lang-sep">/</span><span class="lang-en">EN</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="intro" aria-labelledby="welcome">
+        <div class="intro-copy">
+          <p class="eyebrow" data-i18n="intro_eyebrow">Delivery partner of Xiangxiang Luwei · Est. 1981 · Taichung</p>
+          <h1 id="welcome"><span class="h1-zh">鄉香外送與低溫宅配</span><span class="h1-en" data-i18n="intro_title">Delivery &amp; Cold-Chain Shipping</span></h1>
+          <p class="lede" data-i18n="intro_lede">Hot food by local Taichung runner, or thaw-and-eat frozen braised packs by cold-chain across Taiwan. Free shipping from NT$1,200.</p>
+          <p id="runner-status" class="open-status" role="status"></p>
+          <ul class="service-badges">
+            <li><span class="dot hot" aria-hidden="true"></span><span data-i18n="badge_hot">Taichung hot runner · 15–40 min</span></li>
+            <li><span class="dot cold" aria-hidden="true"></span><span data-i18n="badge_cold">−18°C Taiwan cold-chain · 3–5 days</span></li>
+            <li><span class="dot free" aria-hidden="true"></span><span data-i18n="badge_free">Free shipping from NT$1,200</span></li>
+          </ul>
+        </div>
+        <figure class="intro-photo">
+          <img src="assets/images/hero-frozen-beef-shank.jpg" width="640" height="420" alt="Frozen braised beef shank pack, ready to ship" loading="eager">
+          <figcaption><span class="dot cold" aria-hidden="true"></span> −18°C</figcaption>
+        </figure>
+      </section>
+
+      <section id="quote" aria-labelledby="quote-heading">
+        <h2 id="quote-heading" data-i18n="quote_heading">Get a quote</h2>
+        <div class="two-col">
+          <form id="local-form" class="card">
+            <h3 data-i18n="local_heading">Local Taichung runner (hot food)</h3>
+            <p class="demo-note" data-i18n="local_note">Districts we serve from the Donghai Business District. The fee and time are for the rider only.</p>
+            <label for="local-district" data-i18n="field_district">District</label>
+            <select id="local-district" name="district"></select>
+            <label for="local-amount" data-i18n="field_amount">Order amount (NT$, optional)</label>
+            <input id="local-amount" name="orderAmount" type="number" min="0" max="20000" step="1" value="0" inputmode="numeric">
+            <button id="local-quote" type="submit" data-i18n="btn_quote">Get quote</button>
+            <div id="local-result" role="status"></div>
+          </form>
+          <form id="cold-form" class="card">
+            <h3 data-i18n="cold_heading">Taiwan cold-chain frozen shipping</h3>
+            <p id="cold-rule" class="demo-note"></p>
+            <label for="cold-region" data-i18n="field_region">Destination</label>
+            <select id="cold-region" name="region"></select>
+            <label for="cold-method" data-i18n="field_method">Delivery method</label>
+            <select id="cold-method" name="method"></select>
+            <label for="cold-amount" data-i18n="field_frozen_amount">Frozen packs total (NT$)</label>
+            <input id="cold-amount" name="orderAmount" type="number" min="0" max="50000" step="1" value="900" inputmode="numeric">
+            <button id="cold-quote" type="submit" data-i18n="btn_quote">Get quote</button>
+            <div id="cold-result" role="status"></div>
+          </form>
+        </div>
+      </section>
+
+      <section id="dispatch" aria-labelledby="dispatch-heading">
+        <h2 id="dispatch-heading" data-i18n="dispatch_heading">Dispatch a demo delivery</h2>
+        <p data-i18n="dispatch_note">Creates a demo tracking number. Nothing is picked up, paid or shipped. You type the recipient's name and address here, never in a chat.</p>
+        <form id="dispatch-form" class="card">
+          <label for="dispatch-service" data-i18n="field_service">Service</label>
+          <select id="dispatch-service" name="service"></select>
+          <label for="dispatch-area" data-i18n="field_area">District or destination</label>
+          <select id="dispatch-area" name="area"></select>
+          <label for="dispatch-amount" data-i18n="field_dispatch_amount">Order amount (NT$)</label>
+          <input id="dispatch-amount" name="orderAmount" type="number" min="0" max="50000" step="1" value="600" inputmode="numeric">
+          <label for="dispatch-name" data-i18n="field_recipient">Recipient name</label>
+          <input id="dispatch-name" name="recipientName" autocomplete="name" maxlength="80" required>
+          <label for="dispatch-address" data-i18n="field_address">Delivery address (demo)</label>
+          <textarea id="dispatch-address" name="address" rows="2" maxlength="200" autocomplete="street-address" required></textarea>
+          <label for="dispatch-ref" data-i18n="field_ref">Shop order number (optional)</label>
+          <input id="dispatch-ref" name="orderRef" maxlength="40">
+          <button id="dispatch-button" type="submit" data-i18n="btn_dispatch">Dispatch demo delivery</button>
+          <p id="dispatch-status" class="visually-hidden" role="status"></p>
+        </form>
+        <div id="dispatch-result" class="card" role="status" hidden></div>
+      </section>
+
+      <section id="tracking" aria-labelledby="tracking-heading">
+        <h2 id="tracking-heading" data-i18n="tracking_heading">Live tracking</h2>
+        <p class="demo-note" data-i18n="tracking_note">Demo clock: local runs take about 12 minutes; cold-chain shipments take about 5 minutes, one minute standing for one day. This list updates by itself, including deliveries dispatched from another site's chat.</p>
+        <form id="track-form" class="card">
+          <label for="track-number" data-i18n="field_tracking">Tracking number</label>
+          <input id="track-number" name="trackingNumber" placeholder="TW-LC1001" maxlength="20">
+          <button id="track-button" type="submit" data-i18n="btn_track">Track</button>
+          <div id="track-result" role="status"></div>
+        </form>
+        <p id="shipment-empty" data-i18n="tracking_empty">No shipments yet. Dispatch a demo delivery above.</p>
+        <ul id="shipment-list" class="shipment-list"></ul>
+      </section>
+
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading" data-i18n="asst_heading">Ask the delivery assistant</h2>
+        <p data-i18n="asst_intro">Ask for a local Taichung quote or a cold-chain quote (free shipping from NT$1,200), dispatch a demo delivery, or track a shipment. Ask in English or Traditional Chinese.</p>
+        <p class="assistant-note" data-i18n="asst_note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-tools">
+            <div data-ns-slot="agents"></div>
+            <details class="assistant-settings">
+              <summary>⚙ AI model settings</summary>
+              <div data-ns-slot="settings"></div>
+            </details>
+          </div>
+          <div data-ns-slot="chat"></div>
+        </div>
+      </section>
+      <details class="about-strip">
+        <summary data-i18n="about_strip">Partner sites &amp; demo notice</summary>
+        <p id="demo-note" class="demo-note">Demo.</p>
+        <aside class="partner-banner" aria-labelledby="partner-heading">
+          <strong id="partner-heading" data-i18n="partner_heading">Partner sites</strong>
+          <p><a id="partner-customer" href="http://127.0.0.1:8096/" target="_blank" rel="noopener">Customer site</a> · <a id="partner-merchant" href="http://127.0.0.1:8098/" target="_blank" rel="noopener">Merchant site</a></p>
+        </aside>
+      </details>
+    </main>
+    <footer data-i18n="footer">Xiangxiang Delivery 鄉香外送 · Demo site for the Open Agentic Web · Open source (Apache-2.0)</footer>
+  </body>
+</html>

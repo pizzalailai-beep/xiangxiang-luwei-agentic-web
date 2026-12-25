@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Xiangxiang Luwei 鄉香滷味小吃, Est. 1981, Donghai Business District, Taichung. 12-spice heritage brine. Hot food menu, beef-free options and nationwide cold-chain frozen delivery, in English or Traditional Chinese. Ask the assistant or order a demo.">
+    <title>Xiangxiang Luwei 鄉香滷味小吃 · Est. 1981 Taichung braised food</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700;900&display=swap">
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="script.js"></script>
+    <script type="module" src="site.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="#" aria-label="Xiangxiang Luwei 鄉香滷味">
+          <span class="brand-mark" aria-hidden="true">鄉</span>
+          <span class="brand-zh">鄉香滷味</span><span class="brand-en">Xiangxiang Luwei</span>
+        </a>
+        <nav aria-label="Main navigation" data-i18n-attr="aria-label:nav_label">
+          <a href="#menu" data-i18n="nav_menu">Menu</a>
+          <a href="#cart" data-i18n="nav_cart">Your order</a>
+          <a href="#visit" data-i18n="nav_visit">Hours &amp; story</a>
+          <a href="#assistant" data-i18n="nav_ask">Ask us</a>
+        </nav>
+        <button id="lang-toggle" class="lang-toggle" type="button" aria-label="Switch language to Traditional Chinese" data-i18n-attr="aria-label:lang_switch_label">
+          <span class="lang-zh">繁體中文</span><span class="lang-sep">/</span><span class="lang-en">EN</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="intro hero" aria-labelledby="welcome">
+        <div class="hero-copy">
+          <p class="eyebrow" data-i18n="intro_eyebrow">Est. 1981 · Donghai Business District, Taichung</p>
+          <h1 id="welcome"><span class="h1-en" data-i18n="hero_headline">What are you craving today?</span></h1>
+          <p class="hero-wordmark"><span class="h1-zh">鄉香滷味</span> <span data-i18n="intro_title">Xiangxiang Luwei</span></p>
+          <p id="open-status" class="open-status" role="status"></p>
+          <p class="lede" data-i18n="intro_lede">12-Spice Heritage Brine. Hot braised food and noodle soups in the shop, or thaw-and-eat frozen braised packs shipped cold-chain across Taiwan.</p>
+          <div class="hero-cta">
+            <a class="btn btn-light" id="go-dine" href="#menu" data-i18n="hero_cta_menu">See the hot food menu</a>
+            <a class="btn btn-ghost-light" id="go-frozen" href="#menu" data-i18n="hero_cta_frozen">Frozen delivery</a>
+            <a class="btn btn-ghost-light" href="#assistant" data-i18n="hero_cta_ask">Ask the assistant</a>
+          </div>
+        </div>
+        <div class="hero-photo">
+          <img src="assets/images/hero-beef-noodle.jpg" width="1280" height="960" alt="A bowl of Xiangxiang beef noodle soup" fetchpriority="high">
+          <span class="hero-chip"><b data-i18n="hero_since">Since 1981</b> · <span data-i18n="hero_brine">12-spice brine</span></span>
+        </div>
+      </section>
+      <div class="ordering-layout">
+        <section id="menu" aria-labelledby="menu-heading">
+          <h2 id="menu-heading" data-i18n="menu_heading">Our menu</h2>
+          <p id="menu-note" data-i18n="menu_note">Prices in NT$. Choose a mode below.</p>
+          <div class="mode-tabs seg" role="group" aria-labelledby="menu-heading">
+            <button class="mode-tab" type="button" data-mode="dine" aria-pressed="true">Dine-in / Takeout hot food</button>
+            <button class="mode-tab" type="button" data-mode="frozen" aria-pressed="false">Nationwide cold-chain frozen delivery</button>
+          </div>
+          <p id="mode-note" class="mode-note" role="status"></p>
+          <p id="kitchen-note" class="demo-note"></p>
+
+          <section id="top-section" class="top-section" aria-labelledby="top-heading" hidden>
+            <h3 id="top-heading" class="section-title"><span aria-hidden="true">🔥</span> <span data-i18n="top_heading">Popular TOP</span> <small data-i18n="top_sub">Most ordered right now</small></h3>
+            <div id="top-strip" class="top-strip"></div>
+          </section>
+          <div id="cat-chips" class="cat-chips" role="group"></div>
+          <details class="filter-panel">
+            <summary data-i18n="filters_toggle">Filters &amp; combo helper</summary>
+          <div class="filters" role="group" aria-labelledby="filters-heading">
+            <h3 id="filters-heading" data-i18n="filters_heading">Filter the menu</h3>
+            <div class="filter-row">
+              <div>
+                <label for="filter-category" data-i18n="filter_category">Category</label>
+                <select id="filter-category"></select>
+              </div>
+              <div>
+                <label for="filter-beef" data-i18n="filter_beef">Beef</label>
+                <select id="filter-beef"></select>
+              </div>
+              <label class="check"><input id="filter-top" type="checkbox"><span data-i18n="filter_top">Popular TOP only</span></label>
+              <label class="check"><input id="filter-mild" type="checkbox"><span data-i18n="filter_mild">Not spicy (mild options only)</span></label>
+              <label class="check"><input id="filter-veg" type="checkbox"><span data-i18n="filter_veg">Vegetarian only</span></label>
+            </div>
+            <fieldset class="allergen-filter">
+              <legend data-i18n="filter_avoid">Avoid these allergens</legend>
+              <div id="allergen-filters" class="allergen-list"></div>
+            </fieldset>
+            <div class="filter-foot">
+              <p id="filter-count" class="demo-note" role="status"></p>
+              <button id="filter-reset" class="ghost" type="button" data-i18n="filter_reset">Clear filters</button>
+            </div>
+          </div>
+
+          <details id="combo" class="combo">
+            <summary data-i18n="combo_summary">Not sure what to pick? Suggest a combo for my budget</summary>
+            <div class="combo-body">
+              <div class="filter-row">
+                <div>
+                  <label for="combo-budget" data-i18n="combo_budget">Budget (NT$)</label>
+                  <input id="combo-budget" type="number" min="1" max="5000" step="1" value="200" inputmode="numeric">
+                </div>
+                <div>
+                  <label for="combo-spice" data-i18n="combo_spice">Spice level</label>
+                  <select id="combo-spice"></select>
+                </div>
+              </div>
+              <p class="demo-note" data-i18n="combo_note">Uses the filters above (vegetarian, allergens). Nothing is added to your cart until you say so.</p>
+              <button id="combo-suggest" type="button" data-i18n="combo_suggest">Suggest a combo</button>
+              <div id="combo-result" role="status"></div>
+            </div>
+          </details>
+          </details>
+
+          <div id="menu-items" class="menu-items"></div>
+          <noscript>Please enable JavaScript to view the menu and place a demo order.</noscript>
+        </section>
+        <aside id="cart" class="cart" aria-labelledby="cart-heading">
+          <h2 id="cart-heading" data-i18n="cart_heading">Your order</h2>
+          <div id="ship-progress" class="ship-progress" hidden>
+            <strong data-i18n="ship_heading">Free-shipping progress</strong>
+            <div class="ship-track" aria-hidden="true"><div id="ship-bar" class="ship-bar"></div></div>
+            <p id="ship-text" class="demo-note" role="status"></p>
+          </div>
+          <p id="empty-cart" data-i18n="cart_empty">Your cart is empty. Add something from the pot to get started.</p>
+          <ul id="cart-items" class="cart-items"></ul>
+          <p class="total"><span data-i18n="cart_total">Total</span> <strong id="cart-total">NT$0</strong></p>
+          <form id="checkout-form">
+            <label for="customer-name" data-i18n="co_name">Your name</label>
+            <input id="customer-name" name="customerName" autocomplete="name" required maxlength="80">
+            <label for="fulfillment" data-i18n="co_fulfillment">Pickup or delivery</label>
+            <select id="fulfillment" name="fulfillment"></select>
+            <div id="region-wrap" hidden>
+              <label for="region" data-i18n="co_region">Delivery area</label>
+              <select id="region" name="region"></select>
+            </div>
+            <div id="time-wrap">
+              <label for="order-time" data-i18n="co_time">Pickup / delivery time (optional)</label>
+              <input id="order-time" name="orderTime" type="time">
+              <small id="order-time-note" data-i18n="co_time_note">Hot food only, in Taipei time. Leave blank for as soon as possible.</small>
+            </div>
+            <button id="place-order" type="submit" disabled data-i18n="co_place">Place demo order</button>
+            <small data-i18n="co_demo">Demo: no payment is taken and nothing is cooked.</small>
+          </form>
+        </aside>
+      </div>
+      <p id="cart-status" class="visually-hidden" role="status"></p>
+      <section id="confirmation" class="confirmation" aria-labelledby="confirmation-heading" tabindex="-1" hidden>
+        <p class="eyebrow" data-i18n="conf_eyebrow">Thanks for stopping by</p>
+        <h2 id="confirmation-heading" data-i18n="conf_heading">Demo order received!</h2>
+        <p id="order-summary"></p>
+        <ul id="order-items"></ul>
+        <p id="order-total"></p>
+        <p id="order-warnings" class="warn" hidden></p>
+        <p data-i18n="conf_demo">This confirmation is simulated: no payment was taken and no food will be prepared. Refreshing the page clears it.</p>
+      </section>
+      <section id="visit" class="visit" aria-labelledby="visit-heading">
+        <h2 id="visit-heading" data-i18n="visit_heading">Hours &amp; location</h2>
+        <h3 data-i18n="story_heading">Our story</h3>
+        <p id="story-text"></p>
+        <p id="visit-note"></p>
+        <p id="opening-hours"></p>
+        <p id="open-now-text"></p>
+      </section>
+      <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
+        <div class="assistant-head">
+          <span class="assistant-icon" aria-hidden="true">💬</span>
+          <div>
+            <h2 id="assistant-heading" data-i18n="asst_heading">Ask Xiangxiang Luwei</h2>
+            <p data-i18n="asst_intro">Ask about hot food, beef-free dishes, frozen packs and free shipping, or let the assistant fill your cart, get a delivery quote and place a demo order.</p>
+          </div>
+        </div>
+        <p class="assistant-note" data-i18n="asst_note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+        <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <div id="agent-app">
+          <div data-ns-slot="header"></div>
+          <div class="assistant-tools">
+            <div data-ns-slot="agents"></div>
+            <details class="assistant-settings">
+              <summary>⚙ AI model settings</summary>
+              <div data-ns-slot="settings"></div>
+            </details>
+          </div>
+          <div data-ns-slot="chat"></div>
+        </div>
+      </section>
+      <details class="about-strip">
+        <summary data-i18n="about_strip">Partner sites &amp; demo notice</summary>
+        <aside id="partner-banner" class="partner-banner" aria-labelledby="partner-heading">
+          <strong id="partner-heading" data-i18n="partner_heading">Partner sites</strong>
+          <p id="partner-note" class="demo-note"></p>
+          <p><a id="partner-delivery" href="http://127.0.0.1:8097/" target="_blank" rel="noopener">Delivery site</a> · <a id="partner-merchant" href="http://127.0.0.1:8098/" target="_blank" rel="noopener">Merchant site</a></p>
+        </aside>
+        <p id="demo-note" class="demo-note">Demo — the menu and hours are sample data until the owner provides the real ones. Orders are simulated: no payment, no real fulfillment.</p>
+      </details>
+    </main>
+    <a id="ask-fab" class="ask-fab" href="#assistant"><span aria-hidden="true">💬</span> <span data-i18n="ask_fab">Ask us</span></a>
+    <a id="cart-fab" class="cart-fab" href="#cart"><span id="cart-fab-count" class="cart-fab-count">0</span> <span data-i18n="cart_fab">View order</span> <strong id="cart-fab-total">NT$0</strong></a>
+    <footer data-i18n="footer">Xiangxiang Luwei 鄉香滷味 · Taichung · Demo site for the Open Agentic Web · Open source (Apache-2.0)</footer>
+  </body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "delivery_service",
+      "front_man": "delivery_assistant",
+      "aliases": [
+        "delivery_service",
+        "delivery_assistant"
+      ],
+      "url": "delivery_service"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "brand": "Xiangxiang Merchant Counter Assistant",
+  "networks": [
+    {
+      "name": "xiangxiang_merchant",
+      "front_man": "merchant_assistant",
+      "hocon": "./xiangxiang_merchant.network.json",
+      "description": "Xiangxiang Luwei counter and kitchen: today's order queue, one-command sold-out switch, weighed luwei platters, shop status, restock alerts, and delivery requests through the delivery partner. Open demo, no login.",
+      "tags": [
+        "agentified-website",
+        "food",
+        "merchant",
+        "taiwan"
+      ],
+      "sample_queries": [
+        "Show today's orders and which ones still need a rider.",
+        "Mark beef tripe noodles sold out.",
+        "Add a NT$180 weighed luwei platter, medium spicy, to order A-102.",
+        "Switch the shop to a break because the beef shank ran out.",
+        "What do we need to restock today?",
+        "Track the shipment for order D-201 with the delivery partner."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:8097"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the delivery partner site in allowed_peers (delivery_service), after the visitor agrees, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "xiangxiang_merchant",
+    "front_man": "merchant_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#8a3b12"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "xiangxiang_merchant",
+        "front_man": "merchant_assistant",
+        "aliases": [
+          "xiangxiang_merchant",
+          "merchant_assistant"
+        ],
+        "url": "xiangxiang_merchant"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_merchant_state",
+      "update_order_status",
+      "toggle_item_sold_out",
+      "add_weighed_luwei",
+      "set_shop_status",
+      "get_restock_list"
+    ]
+  }
+}

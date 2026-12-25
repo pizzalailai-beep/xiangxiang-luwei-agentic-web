@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "xiangxiang_customer",
+      "front_man": "xiangxiang_assistant",
+      "aliases": [
+        "xiangxiang_customer",
+        "xiangxiang_assistant"
+      ],
+      "url": "xiangxiang_customer"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

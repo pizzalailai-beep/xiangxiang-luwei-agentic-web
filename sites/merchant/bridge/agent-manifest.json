@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "xiangxiang_merchant"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

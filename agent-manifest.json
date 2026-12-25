@@ -1,0 +1,84 @@
+{
+  "brand": "Xiangxiang Luwei Assistant",
+  "networks": [
+    {
+      "name": "xiangxiang_customer",
+      "front_man": "xiangxiang_assistant",
+      "hocon": "./xiangxiang_customer.network.json",
+      "description": "Xiangxiang Luwei (Est. 1981, Taichung): hot food and beef-free dishes, frozen braised packs with nationwide cold-chain delivery and free shipping from NT$1,200, delivery quotes through a partner site, in English or Traditional Chinese.",
+      "tags": [
+        "agentified-website",
+        "food",
+        "taiwan"
+      ],
+      "sample_queries": [
+        "I don't eat beef. What hot dishes can I order for under NT$200?",
+        "Show me the popular TOP beef noodle soups with small and large bowl prices.",
+        "I want frozen beef shank, tripe and braised eggs shipped to Taipei. Is shipping free?",
+        "現在有營業嗎？今天營業到幾點？"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:8097"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the delivery partner site in allowed_peers (delivery_service), after the visitor agrees, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "xiangxiang_customer",
+    "front_man": "xiangxiang_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#b32a1a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "xiangxiang_customer",
+        "front_man": "xiangxiang_assistant",
+        "aliases": [
+          "xiangxiang_customer",
+          "xiangxiang_assistant"
+        ],
+        "url": "xiangxiang_customer"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_shop_state",
+      "find_menu_items",
+      "recommend_combo",
+      "add_to_cart",
+      "set_cart_quantities",
+      "place_demo_order"
+    ]
+  }
+}
