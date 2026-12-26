@@ -364,6 +364,29 @@ test("add and set tools change the cart through the page's operations, with spic
   Site.emptyCart();
 });
 
+test("cart buttons and tools cap each line at 99", async () => {
+  Site.emptyCart();
+  const item = { id: "kelp-knots", spice: "none" };
+  const line = quantity => ({ ...item, quantity });
+  await assert.rejects(Site.call("add_to_cart", line(100)));
+  await assert.rejects(Site.call("set_cart_quantities", { items: [line(100)] }));
+  assert.equal(page.addItem(item.id, item.spice, 100).ok, false);
+  assert.equal(page.setQuantities([line(100)]).ok, false);
+  assert.equal((await Site.call("set_cart_quantities", { items: [line(99)] })).result.ok, true);
+
+  const version = page.version;
+  const controls = page.cartList.querySelectorAll("button");
+  assert.equal(controls.find(button => button.textContent === "+").disabled, true);
+  assert.equal((await Site.call("add_to_cart", line(1))).result.ok, false);
+  page.stepFromButton(item.id, item.spice, 1);
+  assert.equal(page.version, version);
+  assert.equal(page.cartState().items[0].quantity, 99);
+  page.stepFromButton(item.id, item.spice, -1);
+  assert.equal(page.cartState().items[0].quantity, 98);
+  assert.equal((await Site.call("add_to_cart", line(1))).result.cart.items[0].quantity, 99);
+  Site.emptyCart();
+});
+
 test("the page's buttons and the combo helper use the same operations", () => {
   Site.emptyCart();
   page.spiceChoice.set("kelp-knots", "light");
@@ -663,8 +686,29 @@ test("hot food can be picked up or sent by the local Taichung runner", async () 
   const placed = (await Site.call("place_demo_order", { customerName: "Wu", fulfillment: "local_delivery", region: "xitun", orderTime: "19:00", expectedVersion: page.version })).result;
   assert.equal(placed.ok, true);
   assert.deepEqual([placed.order.fulfillment, placed.order.region, placed.order.pickup, placed.order.total], ["local_delivery", "xitun", "19:00", 280]);
-  assert.deepEqual(REGIONS.local_delivery.map(region => region.id), ["dadu", "longjing", "xitun", "nantun", "north", "west"]);
-  assert.ok(REGIONS.local_delivery.every(region => region.zh));
+});
+
+test("customer checkout and the order tool accept all 11 delivery districts", async () => {
+  const { DISTRICTS } = await import("../sites/delivery/data/rates.js");
+  assert.equal(DISTRICTS.length, 11);
+  assert.deepEqual(
+    [...REGIONS.local_delivery].sort((a, b) => a.id.localeCompare(b.id)),
+    DISTRICTS.map(({ id, en, zh }) => ({ id, en, zh })).sort((a, b) => a.id.localeCompare(b.id)),
+  );
+  assert.deepEqual(REGIONS.cold_chain.map(region => region.id), ["main_island", "outlying_island"]);
+  for (const district of REGIONS.local_delivery) {
+    Site.emptyCart();
+    page.addItem("tripe-noodle-l", "none", 1);
+    page.fulfillmentField.value = "local_delivery";
+    page.renderCheckoutFields();
+    assert.deepEqual(page.regionField.children.map(option => option.value), REGIONS.local_delivery.map(region => region.id));
+    const { result } = await Site.call("place_demo_order", {
+      customerName: "Wu", fulfillment: "local_delivery", region: district.id,
+      orderTime: "19:00", expectedVersion: page.version,
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.order.region, district.id);
+  }
 });
 
 test("the page links the partner sites and names the real shop story", () => {

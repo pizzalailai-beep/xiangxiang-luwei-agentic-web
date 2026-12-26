@@ -5,6 +5,7 @@
 // Each action wraps a method on App.page, the page object script.js exports, so the
 // assistant and the page's own buttons share one set of rules. This module imports
 // script.js by the same URL index.html loads it from, so both use the same page state.
+import { MAX_CART_QUANTITY, REGIONS } from "./data/store.js";
 import { App } from "./script.js";
 
 /**
@@ -246,7 +247,7 @@ class SiteActions {
           quantity: {
             type: "integer",
             minimum: 1,
-            maximum: 99,
+            maximum: MAX_CART_QUANTITY,
             description: "How many portions to add.",
           },
         },
@@ -295,7 +296,7 @@ class SiteActions {
                 quantity: {
                   type: "integer",
                   minimum: 0,
-                  maximum: 99,
+                  maximum: MAX_CART_QUANTITY,
                   description: "The new quantity; 0 removes the line.",
                 },
               },
@@ -344,7 +345,7 @@ class SiteActions {
           },
           region: {
             type: "string",
-            enum: ["dadu", "longjing", "xitun", "nantun", "north", "west", "main_island", "outlying_island"],
+            enum: [...REGIONS.local_delivery, ...REGIONS.cold_chain].map(region => region.id),
             description: "Required for delivery: a Taichung district for local_delivery, or main_island / outlying_island for cold_chain.",
           },
           orderTime: {

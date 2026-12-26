@@ -127,11 +127,9 @@ export class ActionDefs {
   /**
    * The argument schema shared by the page's dispatch and the bridge's dispatch window.
    *
-   * :param withRecipient: True to ask for the recipient's name and address as arguments
-   *   (the page's own assistant). The bridge's window collects them from the visitor.
    * :return: The input schema.
    */
-  static dispatchSchema(withRecipient) {
+  static dispatchSchema() {
     const properties = {
       service: { type: "string", enum: ["local", "cold_chain"], description: "local = Taichung runner (hot food); cold_chain = Taiwan frozen shipping." },
       area: { type: "string", enum: [...App.districtIds(), ...App.regionIds()], description: "A district id for local, or main_island / outlying_island for cold_chain." },
@@ -141,11 +139,6 @@ export class ActionDefs {
       expectedFee: { type: "integer", minimum: 0, description: "The fee in NT$ the visitor was quoted. The site refuses when it differs." },
     };
     const required = ["service", "area", "orderAmount"];
-    if (withRecipient) {
-      properties.recipientName = { type: "string", maxLength: 80, description: "The recipient's name, as the visitor typed it to you." };
-      properties.address = { type: "string", maxLength: 200, description: "The delivery address, as the visitor typed it to you." };
-      required.push("recipientName", "address");
-    }
     return { type: "object", additionalProperties: false, required: required, properties: properties };
   }
 }

@@ -3,7 +3,7 @@
 // site.js), call the same methods on App.page, so both follow one set of rules.
 // The menu is in data/menu.js, the shop's facts in data/store.js and the UI text in
 // data/i18n.js.
-import { STORE, REGIONS } from "./data/store.js";
+import { STORE, REGIONS, MAX_CART_QUANTITY } from "./data/store.js";
 import { MENU, MODES, CATEGORIES, SPICE_LEVELS, ALLERGENS } from "./data/menu.js";
 import { I18N } from "./data/i18n.js";
 
@@ -1509,7 +1509,7 @@ export class App {
         return App.refusal("r_once", "id");
       }
       seen.add(key);
-      if (!Number.isInteger(line.quantity) || line.quantity < 0) {
+      if (!Number.isInteger(line.quantity) || line.quantity < 0 || line.quantity > MAX_CART_QUANTITY) {
         return App.refusal("r_quantity", "quantity");
       }
     }
@@ -1564,7 +1564,7 @@ export class App {
     if (App.findItem(id) === null) {
       return App.refusal("r_unknown_item", "id", { id: id });
     }
-    if (!Number.isInteger(quantity) || quantity < 1) {
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_CART_QUANTITY) {
       return App.refusal("r_add_quantity", "quantity");
     }
     return this.setQuantities([
@@ -1674,10 +1674,13 @@ export class App {
       const remove = App.button(App.t("cart_remove"), App.t("cart_remove_aria", { name: names.main, spice: spiceName }),
         this.removeFromButton.bind(this, line.id, line.spice));
       remove.className = "remove";
+      const increase = App.button("+", App.t("cart_increase", { name: `${names.main} (${spiceName})` }),
+        this.stepFromButton.bind(this, line.id, line.spice, 1));
+      increase.disabled = line.quantity >= MAX_CART_QUANTITY;
       controls.append(
         App.button("−", App.t("cart_decrease", { name: `${names.main} (${spiceName})` }), this.stepFromButton.bind(this, line.id, line.spice, -1)),
         App.element("span", String(line.quantity)),
-        App.button("+", App.t("cart_increase", { name: `${names.main} (${spiceName})` }), this.stepFromButton.bind(this, line.id, line.spice, 1)),
+        increase,
         remove);
       row.append(heading, controls);
       this.cartList.append(row);

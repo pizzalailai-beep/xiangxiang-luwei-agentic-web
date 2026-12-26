@@ -125,35 +125,93 @@ test("cold-chain quotes follow the NT$1,200 free-shipping rule on the main islan
   assert.match(document.getElementById("cold-result").children[0].textContent, /Taiwan|shipping/i);
 });
 
-test("the dispatch is confirmed first, then makes a tracking number the page lists", async () => {
+async function openDispatch(args) {
+  const append = document.body.append.bind(document.body);
+  let opened;
+  const dialogReady = new Promise(resolve => { opened = resolve; });
+  document.body.append = (...children) => {
+    append(...children);
+    const dialog = children.find(child => child.tag === "dialog");
+    if (dialog) {
+      opened(dialog);
+    }
+  };
+  const pending = kit.call("dispatch_demo_delivery", args, AssistantMount.review);
+  let dialog;
+  try {
+    dialog = await Promise.race([
+      dialogReady,
+      pending.then(receipt => assert.fail(`Dispatch returned before confirmation: ${JSON.stringify(receipt)}`)),
+    ]);
+  } finally {
+    document.body.append = append;
+  }
+  assert.equal(dialog.open, true);
+  return { dialog, pending };
+}
+
+test("dispatch takes quote arguments only and saves nothing when declined", async () => {
   App.clearShipments();
-  const args = { service: "local", area: "xitun", orderAmount: 560, recipientName: "Mei Lin", address: "No. 1, Demo Road (demo)", expectedFee: 70, orderRef: "DEMO-20261113-001" };
-  // Declined: nothing is created.
-  const declined = await kit.call("dispatch_demo_delivery", args, async () => false);
-  assert.equal(declined.status, "cancelled");
+  const args = { service: "local", area: "xitun", orderAmount: 560, expectedFee: 70, orderRef: "DEMO-20261113-001" };
+  const registry = await kit.registry();
+  const dispatch = registry.catalog({ base: BASE, network: "delivery_service" }).find(entry => entry.name === "dispatch_demo_delivery");
+  assert.deepEqual(Object.keys(dispatch.inputSchema.properties).sort(),
+    ["area", "expectedFee", "method", "orderAmount", "orderRef", "service"]);
+  for (const extra of [{ recipientName: "Mei Lin" }, { address: "Demo Road" }]) {
+    await assert.rejects(kit.call("dispatch_demo_delivery", { ...args, ...extra }), /not allowed|additional|unexpected/i);
+  }
+  const refusedAtRuntime = await kit.call("dispatch_demo_delivery", args, async () => false);
+  assert.equal(refusedAtRuntime.status, "cancelled");
+  assert.equal((await kit.call("dispatch_demo_delivery", { ...args, expectedFee: 40 }, AssistantMount.review)).result.field, "expectedFee");
+  assert.equal((await kit.call("dispatch_demo_delivery", { ...args, area: "main_island" }, AssistantMount.review)).result.field, "area");
+
+  const { dialog, pending } = await openDispatch(args);
+  assert.equal(dialog.querySelector("input").value, "");
+  assert.equal(dialog.querySelector("textarea").value, "");
+  dialog.pressEscape();
+  assert.deepEqual((await pending).result, { ok: false, reason: "Delivery declined. Nothing was dispatched." });
   assert.equal(App.loadShipments().length, 0);
-  // Refusals change nothing.
-  assert.equal((await kit.call("dispatch_demo_delivery", { ...args, expectedFee: 40 })).result.field, "expectedFee");
-  assert.equal((await kit.call("dispatch_demo_delivery", { ...args, recipientName: " " })).result.field, "recipientName");
-  assert.equal((await kit.call("dispatch_demo_delivery", { ...args, address: "" })).result.field, "address");
-  assert.equal((await kit.call("dispatch_demo_delivery", { ...args, area: "main_island" })).result.field, "area");
-  assert.equal((await kit.call("dispatch_demo_delivery", { ...args, service: "cold_chain", area: "main_island", method: "store_pickup", expectedFee: 99 })).result.ok, true);
-  App.clearShipments();
-  // Confirmed.
-  const placed = (await kit.call("dispatch_demo_delivery", args)).result;
+});
+
+test("a visitor supplies recipient details in the confirmation form and gets tracking", async () => {
+  const args = { service: "local", area: "xitun", orderAmount: 560, expectedFee: 70, orderRef: "DEMO-20261113-001" };
+  const { dialog, pending } = await openDispatch(args);
+  const rows = dialog.querySelector("dl").children.map(child => child.textContent);
+  assert.ok(rows.includes("NT$70") && rows.includes("Xitun District") && rows.includes("NT$560"));
+  const form = dialog.querySelector("form");
+  const name = form.querySelector("input");
+  const address = form.querySelector("textarea");
+  assert.equal(name.name, "recipientName");
+  assert.equal(address.name, "address");
+  name.value = " ";
+  address.value = "Demo Road";
+  form.dispatch("submit");
+  assert.match(form.querySelector("p").textContent, /enter the recipient/);
+  name.value = "Mei Lin";
+  address.value = " ";
+  form.dispatch("submit");
+  assert.match(form.querySelector("p").textContent, /address/);
+  assert.equal(App.loadShipments().length, 0);
+  address.value = "Demo Road";
+  form.dispatch("submit");
+
+  const { result: placed } = await pending;
   assert.equal(placed.ok, true);
   assert.match(placed.shipment.trackingNumber, /^TW-LC\d{4}$/);
   assert.equal(placed.shipment.fee, 70);
   assert.equal(placed.shipment.status, "received");
-  assert.ok(!JSON.stringify(placed).includes("Mei Lin") && !JSON.stringify(placed).includes("Demo Road"), "the recipient stays on this site");
-  const cold = (await kit.call("dispatch_demo_delivery", { service: "cold_chain", area: "main_island", orderAmount: 1260, recipientName: "Tsai", address: "Taipei (demo)", expectedFee: 0 })).result;
-  assert.match(cold.shipment.trackingNumber, /^TW-CC\d{4}$/);
-  assert.deepEqual([cold.shipment.fee, cold.shipment.freeShipping], [0, true]);
-  assert.notEqual(cold.shipment.trackingNumber, placed.shipment.trackingNumber);
-  // The live tracking list shows both, newest first.
+  assert.doesNotMatch(JSON.stringify([placed, App.loadShipments()]), /Mei Lin|Demo Road|recipientInitial/);
+
+  const cold = await openDispatch({ service: "cold_chain", area: "main_island", orderAmount: 1260, expectedFee: 0 });
+  cold.dialog.querySelector("input").value = "Tsai";
+  cold.dialog.querySelector("textarea").value = "Taipei (demo)";
+  cold.dialog.querySelector("form").dispatch("submit");
+  const { result } = await cold.pending;
+  assert.match(result.shipment.trackingNumber, /^TW-CC\d{4}$/);
+  assert.deepEqual([result.shipment.fee, result.shipment.freeShipping], [0, true]);
   const list = document.getElementById("shipment-list").children;
   assert.equal(list.length, 2);
-  assert.equal(list[0].getAttribute("data-tracking"), cold.shipment.trackingNumber);
+  assert.equal(list[0].getAttribute("data-tracking"), result.shipment.trackingNumber);
   assert.equal(document.getElementById("shipment-empty").hidden, true);
 });
 
@@ -225,21 +283,35 @@ test("the bridge's dispatch window checks first, asks the visitor, and returns o
   assert.equal(App.loadShipments().length, 1);
 });
 
-test("the dispatch dialog is the site's own, in both languages", async () => {
-  const item = { action: "dispatch_demo_delivery", origin: new URL(document.URL).origin, effect: "irreversible", arguments: { service: "local", area: "dadu", orderAmount: 400, recipientName: "Hua", address: "Demo", expectedFee: 120 } };
-  const pending = AssistantMount.review([item]);
-  const dialog = document.body.children[document.body.children.length - 1];
-  assert.match(dialog.children[0].textContent, /Dispatch this demo delivery/);
-  const rows = dialog.children.find(child => child.tag === "dl").children.map(child => child.textContent);
-  assert.ok(rows.includes("NT$120") && rows.includes("Dadu District") && rows.includes("Hua"));
-  dialog.close("decline");
-  assert.equal(await pending, false);
+test("the delivery page form still dispatches with details entered directly", () => {
+  App.clearShipments();
+  const form = document.getElementById("dispatch-form");
+  form.elements = {};
+  for (const [key, value] of Object.entries({
+    service: "local", area: "shalu", amount: "580", name: "Test Recipient", address: "Test Address", ref: "DEMO",
+  })) {
+    const field = document.getElementById(`dispatch-${key}`);
+    field.value = value;
+    form.elements[key] = field;
+  }
+  form.dispatch("submit");
+  const [shipment] = App.loadShipments();
+  assert.equal(App.loadShipments().length, 1);
+  assert.deepEqual([shipment.areaId, shipment.orderAmount, shipment.fee], ["shalu", 580, 70]);
+  assert.match(document.getElementById("dispatch-result").children[0].textContent, /TW-LC\d{4}/);
+  assert.doesNotMatch(JSON.stringify(shipment), /Test Recipient|Test Address/);
+});
+
+test("the dispatch dialog shows a localized quote and a localized form", async () => {
   App.setLanguage("zh", false);
-  const content = AssistantMount.dialogContent(item);
-  assert.equal(content.title, "要派送這筆示範訂單嗎？");
-  assert.equal(content.details["送往"], "大肚區");
+  const { dialog, pending } = await openDispatch({ service: "local", area: "dadu", orderAmount: 400, expectedFee: 120 });
+  assert.equal(dialog.children[0].textContent, "要派送這筆示範訂單嗎？");
+  const rows = dialog.querySelector("dl").children.map(child => child.textContent);
+  assert.ok(rows.includes("大肚區") && rows.includes("NT$120"));
+  assert.deepEqual(dialog.querySelectorAll("label").map(label => label.textContent), ["收件人姓名", "收件地址（示範）"]);
+  dialog.querySelectorAll("button").find(button => button.type === "button").dispatch("click");
+  assert.deepEqual((await pending).result, { ok: false, reason: "已取消派送，未建立配送紀錄。" });
   App.setLanguage("en", false);
-  await assert.rejects(AssistantMount.review([{ ...item, arguments: { ...item.arguments, expectedFee: 1 } }]), /fee changed/);
 });
 
 test("English by default, one click to Traditional Chinese, every text in both", () => {

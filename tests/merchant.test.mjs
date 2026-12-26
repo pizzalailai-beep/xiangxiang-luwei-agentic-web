@@ -62,15 +62,16 @@ test("there is no password wall and no login of any kind", async () => {
   assert.match(PAGE_HTML, /no login, no password/i);
 });
 
-test("agentTools match the registered actions, and none needs an irreversible confirmation", async () => {
+test("agentTools match the registered actions and only closing is irreversible", async () => {
   const manifest = JSON.parse(await kit.read("agent-manifest.json"));
   const registry = await kit.registry();
   const effects = new Map(registry.catalog({ base: BASE, network: "xiangxiang_merchant" }).map(entry => [entry.name, entry.effect]));
   assert.deepEqual([...effects.keys()].sort(), [...manifest.actions.agentTools].sort());
-  assert.deepEqual(manifest.actions.agentTools, ["get_merchant_state", "update_order_status", "toggle_item_sold_out", "add_weighed_luwei", "set_shop_status", "get_restock_list"]);
+  assert.deepEqual(manifest.actions.agentTools, ["get_merchant_state", "update_order_status", "close_order", "toggle_item_sold_out", "add_weighed_luwei", "set_shop_status", "get_restock_list"]);
   for (const name of ["get_merchant_state", "get_restock_list"]) {
     assert.equal(effects.get(name), "read");
   }
+  assert.equal(effects.get("close_order"), "irreversible");
   for (const name of ["update_order_status", "toggle_item_sold_out", "add_weighed_luwei", "set_shop_status"]) {
     assert.equal(effects.get(name), "write");
   }
@@ -103,20 +104,21 @@ test("the demo queue has dine-in, takeout, local delivery and cold-chain orders"
 test("orders move new, accepted, ready, completed, and a delivery order takes its tracking number", async () => {
   App.reset();
   const update = async args => (await kit.call("update_order_status", args)).result;
+  const close = async args => (await kit.call("close_order", args)).result;
   let result = await update({ orderId: "A-102", status: "accepted" });
   assert.deepEqual([result.ok, result.order.status], [true, "accepted"]);
   // Skipping a step is refused, with the allowed next statuses, and nothing changes.
-  result = await update({ orderId: "A-102", status: "completed" });
+  result = await close({ orderId: "A-102", status: "completed" });
   assert.equal(result.ok, false);
   assert.match(result.reason, /ready, cancelled/);
   assert.equal(result.field, "status");
   assert.equal((await update({ orderId: "A-102", status: "ready" })).order.status, "ready");
-  assert.equal((await update({ orderId: "A-102", status: "completed" })).order.status, "completed");
-  assert.equal((await update({ orderId: "A-102", status: "cancelled" })).ok, false, "a completed order is final");
+  assert.equal((await close({ orderId: "A-102", status: "completed" })).order.status, "completed");
+  assert.equal((await close({ orderId: "A-102", status: "cancelled" })).ok, false, "a completed order is final");
   assert.equal((await update({ orderId: "Z-999", status: "accepted" })).field, "orderId");
   assert.equal((await update({ orderId: "A-103" })).ok, false, "a status or a tracking number is needed");
   // Cancelling.
-  assert.equal((await update({ orderId: "D-201", status: "cancelled" })).order.status, "cancelled");
+  assert.equal((await close({ orderId: "D-201", status: "cancelled" })).order.status, "cancelled");
   // Tracking numbers attach to delivery orders only, in the delivery site's format.
   assert.equal((await update({ orderId: "D-202", trackingNumber: "tw-lc1001" })).order.trackingNumber, "TW-LC1001");
   assert.equal((await update({ orderId: "D-202", trackingNumber: "12345" })).field, "trackingNumber");
@@ -130,6 +132,49 @@ test("orders move new, accepted, ready, completed, and a delivery order takes it
   ready.dispatch("click");
   assert.equal((await state()).orders.find(order => order.id === "A-101").status, "ready");
   assert.deepEqual(TRANSITIONS.completed, []);
+});
+
+test("terminal actions require confirmation in the assistant and on the page", async () => {
+  App.reset();
+  await kit.call("update_order_status", { orderId: "A-102", status: "accepted" });
+  await kit.call("update_order_status", { orderId: "A-102", status: "ready" });
+  const statusOf = id => App.state().orders.find(order => order.id === id).status;
+  const button = (id, status) => document.getElementById("order-queue").children
+    .find(card => card.getAttribute("data-order") === id).children.at(-1).children
+    .find(control => control.getAttribute("data-next") === status);
+
+  for (const [orderId, status] of [["D-201", "cancelled"], ["A-102", "completed"]]) {
+    const args = { orderId, status };
+    const previous = statusOf(orderId);
+    const refused = await kit.call("update_order_status", args);
+    assert.equal(refused.result.ok, false);
+    assert.match(refused.result.reason, /website_close_order/);
+    const receipt = await kit.call("close_order", args, async items => {
+      const review = AssistantMount.review(items);
+      const dialog = document.body.children.at(-1);
+      assert.equal(dialog.open, true);
+      assert.ok(dialog.querySelector("dl").children.some(child => child.textContent === orderId));
+      assert.equal(statusOf(orderId), previous);
+      dialog.pressEscape();
+      return review;
+    });
+    assert.equal(receipt.status, "cancelled");
+    assert.equal(statusOf(orderId), previous);
+
+    const nativePrompts = [];
+    globalThis.window = { confirm: message => (nativePrompts.push(message), false) };
+    try {
+      button(orderId, status).dispatch("click");
+      assert.equal(nativePrompts.length, 1);
+      assert.match(nativePrompts[0], new RegExp(orderId));
+      assert.equal(statusOf(orderId), previous);
+      window.confirm = () => true;
+      button(orderId, status).dispatch("click");
+      assert.equal(statusOf(orderId), status);
+    } finally {
+      delete globalThis.window;
+    }
+  }
 });
 
 test("one command marks an item sold out or back in stock", async () => {
@@ -186,6 +231,36 @@ test("the weigh-in calculator adds a weighed platter by NT$ amount and spice", a
   document.getElementById("weigh-form").dispatch("submit");
   assert.match(document.getElementById("weigh-result").textContent, /Added a NT\$90 platter \(Light\) to A-103/);
   assert.equal((await state()).orders.find(order => order.id === "A-103").weighed[0].grams, 200);
+});
+
+test("weighed prices round half dollars, enforce the minimum and clear auto-filled amounts", async () => {
+  App.reset();
+  const gramsField = document.getElementById("weigh-grams");
+  const amount = document.getElementById("weigh-amount");
+  amount.value = "";
+  for (const [grams, price] of [[10, 10], [20, 10], [70, 32], [230, 104]]) {
+    gramsField.value = String(grams);
+    page.onGrams();
+    assert.equal(amount.value, String(price));
+    assert.equal(Shop.amountForGrams(grams), price);
+    const { result } = await kit.call("add_weighed_luwei", { grams, spice: "none" });
+    assert.equal(result.platter.amount, price);
+  }
+  const supplied = await kit.call("add_weighed_luwei", { grams: 20, amount: 20, spice: "none" });
+  assert.equal(supplied.result.platter.amount, 10);
+  gramsField.value = "";
+  page.onGrams();
+  assert.equal(amount.value, "");
+  assert.equal(amount.readOnly, false);
+
+  amount.value = "88";
+  gramsField.value = "70";
+  page.onGrams();
+  assert.equal(amount.value, "32");
+  gramsField.value = "";
+  page.onGrams();
+  assert.equal(amount.value, "88");
+  assert.match(document.getElementById("weigh-rate").textContent, /NT\$10 minimum/);
 });
 
 test("the shop status switches between open, break and closed", async () => {
@@ -253,7 +328,8 @@ test("English by default, one click to Traditional Chinese, every text in both",
     assert.ok(I18N.en[key] && I18N.zh[key], `missing translation: ${key}`);
   }
   assert.ok(App.GREETING.en && App.GREETING.zh);
-  assert.deepEqual(Object.keys(AssistantMount.DIALOGS), []);
+  assert.deepEqual(Object.keys(AssistantMount.DIALOGS), ["close_order"]);
+  assert.equal(AssistantMount.DIALOGS.close_order.zh.title, "要結束這筆訂單嗎？");
   for (const entry of ITEMS) {
     assert.ok(entry.en && entry.zh);
   }

@@ -310,9 +310,34 @@ export class AssistantMount {
       document.querySelector("#ns-input")?.focus();
     }
   }
+  /**
+   * Put a suggested prompt into the chat box and focus it. It never sends the message.
+   *
+   * :param text: The prompt text.
+   */
+  static fillPrompt(text) {
+    const input = document.querySelector("#ns-input");
+    if (input) {
+      input.value = text;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+    }
+    const hint = document.querySelector("#chip-hint");
+    if (hint) {
+      const key = AssistantMount.statusKey === "asst_needs_key" ? "chip_hint_key" : "chip_hint_ready";
+      hint.setAttribute("data-i18n", key);
+      hint.textContent = App.t(key);
+    }
+  }
 }
 
 // Boot only in a browser. Node tests import this file to check the dialog's words.
 if (typeof window !== "undefined") {
+  document.addEventListener("click", event => {
+    const chip = event.target.closest?.(".demo-chip");
+    if (chip) {
+      AssistantMount.fillPrompt(chip.textContent.trim());
+    }
+  });
   await AssistantMount.start();
 }

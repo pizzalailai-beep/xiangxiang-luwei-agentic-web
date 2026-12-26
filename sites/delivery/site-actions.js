@@ -4,7 +4,6 @@
 //
 // The definitions are in data/action-defs.js, shared with the action bridge. Each action
 // wraps a method on App, so the assistant and the page's own forms follow one set of rules.
-import { App } from "./script.js";
 import { ActionDefs } from "./data/action-defs.js";
 
 /**
@@ -33,10 +32,13 @@ class SiteActions {
   static dispatchAction() {
     return {
       name: "dispatch_demo_delivery",
-      description: "Dispatch a demo delivery and create a tracking number (such as TW-LC1001), after the visitor confirms in the browser. Quote first with website_quote_local_delivery or website_quote_cold_chain and pass the quoted fee as expectedFee. Ask the visitor for the recipient's name and address, which are only used for this demo and never returned. Nothing is picked up, paid or shipped. Returns the tracking number and its stages, or ok false with a reason.",
+      description: "Dispatch a demo delivery and create a tracking number (such as TW-LC1001), after the visitor confirms in the browser. Quote first with website_quote_local_delivery or website_quote_cold_chain and pass the quoted fee as expectedFee. The visitor enters the recipient's name and address in the browser confirmation form. Never ask for them in chat. Nothing is picked up, paid or shipped. Returns the tracking number and its stages, or ok false with a reason.",
       effect: "irreversible",
-      inputSchema: ActionDefs.dispatchSchema(true),
-      execute: args => App.dispatch(args),
+      inputSchema: ActionDefs.dispatchSchema(),
+      execute: async (args, { signal }) => {
+        const { AssistantMount } = await import("./site.js");
+        return AssistantMount.confirmDispatch(args, signal);
+      },
     };
   }
 }

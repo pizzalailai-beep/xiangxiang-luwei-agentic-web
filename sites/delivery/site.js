@@ -1,11 +1,5 @@
-// Mounts the assistant inside the page. The words of the greeting and of each confirmation
-// dialog, and the readable details of an irreversible action, come from the site's page
-// module (App.GREETING, App.DIALOGS, App.page.reviewDetails), so this file is the same on
-// the delivery and the merchant sites. Load it with:
-//   <script type="module" src="site.js"></script>
-// The page needs the mount markup from assistant-section.html.
-// reviewDetails() below uses App, the class the page script exports. This is the URL
-// index.html loads it from, so both share the one page object.
+// Mounts the delivery assistant and collects private recipient details in its
+// dispatch confirmation form. The page module supplies localized words and quotes.
 import { App } from "./script.js";
 import { ChatFollow } from "./chat-follow.js";
 
@@ -111,22 +105,12 @@ export class AssistantMount {
   }
 
   /**
-   * Ask the visitor to confirm actions before they run. One of this page's actions listed
-   * in DIALOGS gets this page's dialog. Anything else, such as a partner site's action,
-   * gets the runtime's own dialog.
-   *
-   * :param items: The actions waiting for confirmation, each with action, origin, effect
-   *   and arguments.
-   * :return: True when the visitor confirms.
-   * :raises Error: The site's reason, when its own check refuses the action, or when a
-   *   chat form bundles one of this page's DIALOGS actions with other actions.
+   * Use the runtime's review for other actions. Dispatch collects the visitor's
+   * details in its own confirmation form during execution.
    */
   static async review(items) {
-    let confirmed = false;
     const pageOrigin = new URL(document.URL).origin;
-    // This page's dialog shows one action with its details and runs the site's own check.
-    // A chat form that bundles such an action with others would skip both, so nothing
-    // runs.
+    // Reject bundles that could run other actions before the dispatch is confirmed.
     if (items.length > 1) {
       for (const item of items) {
         if (item.origin === pageOrigin && Object.hasOwn(AssistantMount.DIALOGS, item.action)) {
@@ -134,22 +118,30 @@ export class AssistantMount {
         }
       }
     }
-    // A partner's action can have the same name as one of this page's. It gets the
-    // runtime's dialog, which names the partner's origin, and this page's check never runs.
     const own = items.length === 1 && items[0].origin === pageOrigin;
-    if (own && Object.hasOwn(AssistantMount.DIALOGS, items[0].action)) {
-      const content = AssistantMount.dialogContent(items[0]);
-      if (content.refusal) {
-        // A dialog would offer a button that cannot work. The runtime runs nothing
-        // and gives the agent this reason as an "Error from tool" message.
-        throw new Error(content.refusal);
-      }
-      confirmed = await new Promise(AssistantMount.openDialog.bind(null, content));
-    } else {
-      confirmed = await AssistantMount.defaultReview(items);
+    if (own && items[0].action === "dispatch_demo_delivery") {
+      // The action opens a single confirmation form and keeps its private fields
+      // outside the runtime's arguments, history and traces.
+      return true;
     }
+    const confirmed = await AssistantMount.defaultReview(items);
     AssistantMount.keepFocusInChat();
     return confirmed;
+  }
+
+  static async confirmDispatch(args, signal) {
+    const check = App.checkDispatchQuote(args);
+    if (!check.ok) {
+      return check;
+    }
+    const content = {
+      ...AssistantMount.DIALOGS.dispatch_demo_delivery[App.lang],
+      details: App.reviewDetails(args, check),
+      exact: `dispatch_demo_delivery on ${new URL(document.URL).origin} (irreversible)\n${JSON.stringify(args, null, 2)}`,
+    };
+    const result = await new Promise(resolve => AssistantMount.openDialog(content, args, signal, resolve));
+    AssistantMount.keepFocusInChat();
+    return result;
   }
 
   /**
@@ -196,52 +188,15 @@ export class AssistantMount {
   }
 
   /**
-   * Work out what the dialog says for one action: its words from DIALOGS, the readable
-   * details and the exact call. This is plain data, so tests can check it.
-   *
-   * :param item: An action waiting for confirmation, with action, origin, effect and
-   *   arguments.
-   * :return: The title, sentence, button labels, details, exact call text and the
-   *   site's refusal, if any.
-   */
-  static dialogContent(item) {
-    let details = {};
-    try {
-      details = AssistantMount.reviewDetails(item.action, item.arguments) || {};
-    } catch (error) {
-      // The dialog then opens the exact call, and the visitor decides.
-      console.error("Could not add details to the confirmation dialog", error);
-    }
-    return {
-      ...AssistantMount.DIALOGS[item.action][App.lang],
-      details: details,
-      refusal: details.refusal,
-      exact: `${item.action} on ${item.origin} (${item.effect})\n${JSON.stringify(item.arguments, null, 2)}`,
-    };
-  }
-
-  /**
-   * Give the readable details of one irreversible action, such as items, total, name,
-   * email and what undoing it would cost, from the page's own read-only operations, so
-   * no rule is copied here. When the operation's own check refuses the call, return
-   * {refusal: reason}, and review() opens no dialog.
-   *
-   * :param action: The action name.
-   * :param args: The action's arguments.
-   * :return: Details by label, {refusal: reason}, or {} when the action has none.
-   */
-  static reviewDetails(action, args) {
-    return App.page.reviewDetails(action, args);
-  }
-
-  /**
    * Open the confirmation dialog: a question, a plain sentence, the readable details,
    * the exact call under the technical details, and two buttons.
    *
-   * :param content: What the dialog says, from dialogContent().
-   * :param resolve: Receives true when the visitor confirms, and false otherwise.
+   * :param content: The quote details and dialog text.
+   * :param args: The quote arguments.
+   * :param signal: Aborts the confirmation when the action times out.
+   * :param resolve: Receives the dispatch result or a refusal.
    */
-  static openDialog(content, resolve) {
+  static openDialog(content, args, signal, resolve) {
     const dialog = document.createElement("dialog");
     dialog.className = "assistant-review";
     dialog.setAttribute("aria-labelledby", "assistant-review-title");
@@ -275,29 +230,61 @@ export class AssistantMount {
       // Without readable details, open the exact call, so the visitor still sees it.
       exact.open = true;
     }
+    const form = document.createElement("form");
+    const name = document.createElement("input");
+    name.id = "review-recipient";
+    name.name = "recipientName";
+    name.required = true;
+    name.maxLength = 80;
+    const address = document.createElement("textarea");
+    address.id = "review-address";
+    address.name = "address";
+    address.required = true;
+    address.maxLength = 200;
+    address.rows = 2;
+    const nameLabel = document.createElement("label");
+    nameLabel.htmlFor = name.id;
+    nameLabel.textContent = App.t("field_recipient");
+    const addressLabel = document.createElement("label");
+    addressLabel.htmlFor = address.id;
+    addressLabel.textContent = App.t("field_address");
+    const error = document.createElement("p");
+    error.setAttribute("role", "alert");
     const confirmButton = document.createElement("button");
+    confirmButton.type = "submit";
     confirmButton.textContent = content.confirm;
-    confirmButton.addEventListener("click", dialog.close.bind(dialog, "confirm"));
     const declineButton = document.createElement("button");
+    declineButton.type = "button";
     declineButton.className = "assistant-decline";
     declineButton.textContent = content.decline;
-    declineButton.addEventListener("click", dialog.close.bind(dialog, "decline"));
-    // Escape also closes the dialog, without "confirm".
-    dialog.addEventListener("close", AssistantMount.finishDialog.bind(null, dialog, resolve));
-    dialog.append(exact, confirmButton, declineButton);
+    declineButton.addEventListener("click", () => dialog.close());
+    let result;
+    const abort = () => dialog.close();
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      if (!dialog.open || result?.ok || signal.aborted) {
+        return;
+      }
+      result = App.dispatch({ ...args, recipientName: name.value, address: address.value });
+      if (!result.ok) {
+        error.textContent = result.reason;
+        return;
+      }
+      dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      signal.removeEventListener("abort", abort);
+      dialog.remove();
+      resolve(result?.ok ? result : { ok: false, reason: App.t("dispatch_declined") });
+    });
+    form.append(nameLabel, name, addressLabel, address, error, confirmButton, declineButton);
+    dialog.append(exact, form);
     document.body.append(dialog);
     dialog.showModal();
-  }
-
-  /**
-   * Remove the closed dialog and report the visitor's choice.
-   *
-   * :param dialog: The dialog that just closed.
-   * :param resolve: Receives true when the visitor pressed the confirm button.
-   */
-  static finishDialog(dialog, resolve) {
-    dialog.remove();
-    resolve(dialog.returnValue === "confirm");
+    signal.addEventListener("abort", abort, { once: true });
+    if (signal.aborted) {
+      abort();
+    }
   }
 
   /**
@@ -310,9 +297,34 @@ export class AssistantMount {
       document.querySelector("#ns-input")?.focus();
     }
   }
+  /**
+   * Put a suggested prompt into the chat box and focus it. It never sends the message.
+   *
+   * :param text: The prompt text.
+   */
+  static fillPrompt(text) {
+    const input = document.querySelector("#ns-input");
+    if (input) {
+      input.value = text;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+    }
+    const hint = document.querySelector("#chip-hint");
+    if (hint) {
+      const key = AssistantMount.statusKey === "asst_needs_key" ? "chip_hint_key" : "chip_hint_ready";
+      hint.setAttribute("data-i18n", key);
+      hint.textContent = App.t(key);
+    }
+  }
 }
 
 // Boot only in a browser. Node tests import this file to check the dialog's words.
 if (typeof window !== "undefined") {
+  document.addEventListener("click", event => {
+    const chip = event.target.closest?.(".demo-chip");
+    if (chip) {
+      AssistantMount.fillPrompt(chip.textContent.trim());
+    }
+  });
   await AssistantMount.start();
 }

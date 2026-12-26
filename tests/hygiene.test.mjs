@@ -3,11 +3,13 @@
 // JavaScript module is valid, and the three sites keep to static files.
 // Run: node --test "tests/*.test.mjs"
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
+const run = promisify(execFile);
 const ROOT = path.resolve(import.meta.dirname, "..");
 const SKIP = new Set([".git", "node_modules"]);
 
@@ -73,7 +75,7 @@ test("every JSON file parses and every JavaScript module passes node --check", a
     if (file.endsWith(".json")) {
       JSON.parse(await readFile(full, "utf8"));
     } else if (/\.(js|mjs)$/.test(file)) {
-      execFileSync(process.execPath, ["--check", full], { stdio: "pipe" });
+      await run(process.execPath, ["--check", full]);
     }
   }
 });
@@ -89,4 +91,12 @@ test("each site is a static folder with the discovery files, the runtime, its li
     assert.ok(/id="lang-toggle"/.test(html) && html.includes('<html lang="en">'), `${folder} defaults to English with a language toggle`);
     assert.ok(!/package\.json/.test(folder));
   }
+});
+
+test("the README states the origin and license of the 69 photographed menu items", async () => {
+  const text = await readFile(path.join(ROOT, "README.md"), "utf8");
+  assert.match(text, /69 photographed items/);
+  assert.match(text, /original photos of 鄉香滷味小吃 \(Xiangxiang Luwei\), taken and owned by the entrant\s+and released under the repository’s Apache-2.0 license/);
+  assert.match(text, /no third-party logos or trademarks/);
+  assert.match(text, /## Try it in 60 seconds/);
 });

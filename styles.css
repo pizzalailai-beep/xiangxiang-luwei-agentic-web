@@ -223,7 +223,7 @@ select {
 textarea { resize: vertical; }
 
 /* ---- Cart ---- */
-.cart { position: sticky; top: 84px; max-height: calc(100vh - 100px); overflow: auto; padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: #fff; box-shadow: var(--shadow); }
+.cart { position: sticky; top: 84px; max-height: calc(100vh - 180px); /* leaves room under the sidebar for the floating Ask us button */ overflow: auto; padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: #fff; box-shadow: var(--shadow); }
 .cart h2 { font-size: 1.35rem; }
 #empty-cart { margin: 12px 0; padding: 22px 12px; text-align: center; font-size: .9rem; color: var(--muted); border-radius: 14px; background: var(--paper-deep); }
 .cart-items { list-style: none; margin: 8px 0 0; padding: 0; }
@@ -265,6 +265,10 @@ textarea { resize: vertical; }
 /* ---- Floating buttons ---- */
 .ask-fab { position: fixed; right: 22px; bottom: 22px; z-index: 40; display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; font-weight: 700; color: #fff; text-decoration: none; border-radius: 999px; background: linear-gradient(135deg, #e2542b, #a8341a); box-shadow: 0 10px 26px rgba(160, 50, 20, .4); transition: transform .15s; }
 .ask-fab:hover { color: #fff; transform: translateY(-2px); }
+/* On desktop the header already has an Ask us link, and a floating button would sit on
+   top of the cart and form controls, so it only shows on phones. */
+@media (min-width: 721px) { .ask-fab { display: none; } }
+.ask-fab.is-covering-cart { opacity: 0; pointer-events: none; visibility: hidden; }
 .cart-fab { display: none; }
 
 footer { max-width: 1240px; margin: 48px auto 0; padding: 24px 24px 90px; text-align: center; font-size: .86rem; color: var(--muted); border-top: 1px solid var(--line); }
@@ -788,3 +792,20 @@ nav a { white-space: nowrap; }
 .lang-toggle:hover { color: var(--brand); }
 .cat-chip:hover { background: #fff; }
 .cat-chip[aria-pressed="true"]:hover { background: var(--brand-dark); color: #fff; }
+
+/* ---- Quick site switcher under the header ---- */
+.site-switch { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 12px; font-size: .8rem; background: #f6ecde; border-top: 1px solid var(--line); }
+.site-switch-label { margin-right: 6px; color: var(--muted); font-weight: 500; }
+.site-switch a { padding: 3px 12px; color: var(--ink-soft); text-decoration: none; font-weight: 500; border-radius: 999px; white-space: nowrap; }
+.site-switch a:hover { color: var(--brand); background: #fff; }
+.site-switch a[aria-current="page"] { color: #fff; background: var(--brand); font-weight: 700; }
+@media (max-width: 480px) { .site-switch-label { display: none; } .site-switch { gap: 2px; padding: 4px 8px; } .site-switch a { padding: 3px 10px; } }
+
+/* ---- One-click demo prompts ---- */
+.demo-chips { margin: 14px 0; }
+.demo-chips-label { margin: 0 0 6px; font-size: .86rem; font-weight: 700; color: var(--muted); }
+.demo-chip-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.demo-chip { padding: 7px 14px; font: inherit; font-size: .88rem; font-weight: 500; color: var(--brand); text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.demo-chip:hover { background: var(--brand-soft); border-color: var(--brand); }
+.demo-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.demo-chip-hint { margin: 8px 0 0; font-size: .84rem; color: var(--muted); }

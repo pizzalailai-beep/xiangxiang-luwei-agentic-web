@@ -35,7 +35,7 @@ const SITES = [
 // What a site folder holds. The customer site's root also holds sites/, scripts/ and tests/,
 // which are never copied.
 const SITE_FILES = [
-  "index.html", "styles.css", "site.js", "script.js", "site-actions.js", "chat-follow.js", "favicon.svg",
+  "index.html", "404.html", "styles.css", "site.js", "script.js", "site-actions.js", "chat-follow.js", "favicon.svg",
   "LICENSE", "links.json", "agent-manifest.json", "agent-mcp.json", "_headers",
   "data", "bridge", "fonts", "runtime", ".well-known", "assets",
 ];

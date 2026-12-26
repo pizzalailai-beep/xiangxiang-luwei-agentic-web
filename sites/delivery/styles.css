@@ -637,3 +637,20 @@ body > dialog:not(.assistant-review) {
 
 .lang-toggle, .lang-toggle:hover { background: #fff; margin: 0; }
 nav a[href$="#assistant"]:hover { color: #fff; }
+
+/* ---- Quick site switcher under the header ---- */
+.site-switch { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 12px; font-size: .8rem; background: #f1f5f9; border-top: 1px solid var(--line); }
+.site-switch-label { margin-right: 6px; color: var(--muted); font-weight: 500; }
+.site-switch a { padding: 3px 12px; color: var(--ink-soft); text-decoration: none; font-weight: 500; border-radius: 999px; white-space: nowrap; }
+.site-switch a:hover { color: var(--brand-dark); background: #fff; }
+.site-switch a[aria-current="page"] { color: #fff; background: var(--brand-dark); font-weight: 700; }
+@media (max-width: 480px) { .site-switch-label { display: none; } .site-switch { gap: 2px; padding: 4px 8px; } .site-switch a { padding: 3px 10px; } }
+
+/* ---- One-click demo prompts ---- */
+.demo-chips { margin: 14px 0; }
+.demo-chips-label { margin: 0 0 6px; font-size: .86rem; font-weight: 700; color: var(--muted); }
+.demo-chip-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.demo-chip { padding: 7px 14px; font: inherit; font-size: .88rem; font-weight: 500; color: var(--brand-dark); text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.demo-chip:hover { background: var(--brand-soft); border-color: var(--brand-dark); }
+.demo-chip:focus-visible { outline: 2px solid var(--brand-dark); outline-offset: 2px; }
+.demo-chip-hint { margin: 8px 0 0; font-size: .84rem; color: var(--muted); }

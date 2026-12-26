@@ -79,6 +79,8 @@ export const STORE = {
   },
 };
 
+export const MAX_CART_QUANTITY = 99;
+
 // Where an order can go. The ids match the delivery partner site (sites/delivery).
 export const REGIONS = {
   local_delivery: [
@@ -88,6 +90,11 @@ export const REGIONS = {
     { id: "nantun", en: "Nantun District", zh: "南屯區" },
     { id: "north", en: "North District", zh: "北區" },
     { id: "west", en: "West District", zh: "西區" },
+    { id: "shalu", en: "Shalu District", zh: "沙鹿區" },
+    { id: "central", en: "Central District", zh: "中區" },
+    { id: "east", en: "East District", zh: "東區" },
+    { id: "south", en: "South District", zh: "南區" },
+    { id: "beitun", en: "Beitun District", zh: "北屯區" },
   ],
   cold_chain: [
     { id: "main_island", en: "Taiwan main island", zh: "台灣本島" },

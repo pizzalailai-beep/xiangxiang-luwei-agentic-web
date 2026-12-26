@@ -9,7 +9,7 @@ vacuum-packed, thaw-and-eat, and ship nationwide by cold-chain (free shipping fr
 
 This repository is three independent, **100% static** sites (HTML, CSS and ES modules, no build
 step to serve). Each folder deploys on its own to Cloudflare Pages. Each has its own agent network,
-and the three agents call each other the official Open Agentic Web way (closed peer policy,
+and the Customer and Merchant agents call the Delivery agent using Open Agentic Web (closed peer policy,
 `allowed_peers`, action bridge, confirmation in a window). Every site is English by default, with a
 one-click toggle to Traditional Chinese (繁體中文). **No site has a password or a login**: judges can
 test everything freely.
@@ -31,26 +31,36 @@ test everything freely.
 The live sites are built with `scripts/build_deploy.mjs` for these three HTTPS origins, so the
 customer and merchant assistants call `https://delivery.luwei.store/delivery_service` as their partner.
 
+## Try it in 60 seconds
+
+1. On Customer, filter the photographed menu, add a dish, and place a demo order from the cart.
+2. On Delivery, quote a district or a cold-chain shipment, then dispatch from the page form using
+   sample recipient details to get a demo tracking number.
+3. On Merchant, accept an order, try the weigh-in calculator, or toggle an item sold out.
+
+These page controls work without an AI key. To try the assistant on any site, open **AI model settings**
+in the chat, choose your provider, paste your own key and select **Save and start**.
+
 ## What each site does
 
 ### 1. Customer site (repo root)
 
-* **Two menu modes**, from the shop's real menus (NT$):
-  * *Dine-in / Takeout hot food*: beef noodle soups (original beef, beef tendon, beef tripe,
-    half-tendon-half-beef, triple beef, broth) with **small and large bowl** prices (for example NT$120 /
-    NT$140), home-style noodles, dumplings, rice and fried noodles, hot soups, blanched greens, and
-    the **braised side dishes 滷味小菜** (tofu, kelp, duck blood, braised egg and more). Each item is tagged
+* **69 photographed items** across two menu modes (NT$):
+  * *Dine-in / Takeout hot food*: 49 items covering beef noodle soups, home-style noodles, fried rice,
+    rice sets, soup and **braised side dishes 滷味小菜** such as tofu, kelp, pig ear and braised egg.
+    Many bowls have **small and large** options. Each item is tagged
     **Contains beef / Beef-free**, **Popular TOP** items are marked, there are 5 spice levels (不辣, 微辣,
     小辣, 中辣, 大辣) and allergens on every card.
   * *Nationwide cold-chain frozen delivery*: 20 frozen braised packs (beef shank NT$330, tripe and
     tendon NT$270, pork, duck, soy, eggs and more) with portion weights, and a **live free-shipping
     progress bar to NT$1,200** in the cart.
 * Filters: mode, category, beef-free / beef only, Popular TOP, not spicy, vegetarian, allergens.
-* Checkout: pickup, **local Taichung delivery** (hot food) or **cold-chain shipping** (frozen packs);
+* Checkout: pickup, **local Taichung delivery** in all 11 districts listed below (hot food) or **cold-chain shipping** (frozen packs);
   hot food and frozen packs cannot share one order. The delivery fee is quoted by the partner site.
 * Actions: `get_shop_state`, `find_menu_items` (mode, beef, Popular TOP and more), `recommend_combo`,
   `add_to_cart`, `set_cart_quantities`, and the irreversible `place_demo_order` (confirmation dialog).
-* A banner links the Delivery and Merchant sites for judges.
+* The expandable About section in the footer links to the Delivery and Merchant sites.
+* Cart quantities are capped at 99 per item and spice level.
 
 ### 2. Delivery & Cold-Chain Shipping (`sites/delivery/`)
 
@@ -63,23 +73,26 @@ customer and merchant assistants call `https://delivery.luwei.store/delivery_ser
   the irreversible `dispatch_demo_delivery`, which creates a demo tracking number such as
   `TW-LC1001` (local) or `TW-CC1002` (cold-chain) and lists it in the **live tracking** list.
 * The same five actions are shared through the **action bridge** with the customer and merchant
-  sites. When another site's assistant dispatches, a **confirmation window opens on the delivery
-  site**: the visitor checks the delivery and types the recipient's name and address there (never in a
-  chat); the caller gets back only the tracking number.
+  sites. On the Delivery site, the assistant opens a **browser confirmation form** with the quote.
+  A dispatch requested by another site opens a **confirmation window** on the Delivery site. The
+  visitor types the recipient’s name and address into the form or window and gets demo tracking
+  information after confirming. Keep recipient details out of chat.
 
 ### 3. Merchant Counter & Kitchen (`sites/merchant/`)
 
 * **Today's demo order queue** (dine-in, takeout, local delivery, cold-chain): accept, mark ready,
-  complete or cancel; delivery orders show their tracking number and free-shipping status.
+  complete or cancel; the browser confirms completion and cancellation. Delivery orders show their
+  tracking number and free-shipping status.
 * **One-click sold-out board** (品項售完開關): beef tendon / tripe noodles, signature beef shank, dried
   tofu, hundred-layer tofu, duck blood and more.
-* **Weigh-in luwei calculator** (滷味秤重金額計算): grams to NT$ (NT$45 per 100 g), add a weighed platter
-  with an amount and a spice level to an order or a new counter ticket.
+* **Weigh-in luwei calculator** (滷味秤重金額計算): grams to whole NT$ at NT$45 per 100 g,
+  rounded to the nearest dollar with a NT$10 minimum. Enter weight for automatic pricing, or leave
+  weight blank to enter a manual amount. Add the platter and its spice level to an order or a new ticket.
 * **Shop status switch** (營業中 / 臨時休息 / 已打烊), and **ingredient inventory with restock alerts**
   (beef shank, tripe, tofu, kelp, duck blood, cabbage, noodles and more, with par level, low-stock badge
   and a suggested quantity list).
-* Actions: `get_merchant_state`, `update_order_status`, `toggle_item_sold_out`, `add_weighed_luwei`,
-  `set_shop_status`, `get_restock_list`. The bridge shares only the shop status and the sold-out items.
+* Actions: `get_merchant_state`, `update_order_status`, the irreversible `close_order`,
+  `toggle_item_sold_out`, `add_weighed_luwei`, `set_shop_status`, `get_restock_list`. The bridge shares only the shop status and the sold-out items.
 
 ## Cross-site agent interaction
 
@@ -227,7 +240,10 @@ tests/         node --test suites for the three sites, the deployment build and 
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE). The browser runtime in `runtime/` is the official Open
-Agentic Web runtime, kept unmodified and covered by its own license in
-[runtime/LICENSE.txt](runtime/LICENSE.txt). The bundled fonts Fredoka and Nunito are licensed under the
-SIL Open Font License 1.1; see `fonts/Fredoka-OFL.txt` and `fonts/Nunito-OFL.txt`. The pages use no
-third-party images, logos or trademarks; the artwork is CSS and inline SVG.
+Agentic Web runtime with the local changes documented in [runtime/README.md](runtime/README.md).
+Its license is in [runtime/LICENSE.txt](runtime/LICENSE.txt). The sites bundle Fredoka and Nunito under
+the SIL Open Font License 1.1. They also load Noto Sans TC from Google Fonts, and the Customer site
+loads Noto Serif TC from the same service.
+
+All dish photos are original photos of 鄉香滷味小吃 (Xiangxiang Luwei), taken and owned by the entrant
+and released under the repository’s Apache-2.0 license. The pages use no third-party logos or trademarks.

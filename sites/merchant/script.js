@@ -6,7 +6,7 @@
 //
 // The demo state lives in this browser's storage only. There is no login and no password.
 import { I18N } from "./data/i18n.js";
-import { CHANNELS, INGREDIENTS, ITEMS, ORDER_STATUSES, SHOP_STATUSES, SPICE_LEVELS, Shop, WEIGH } from "./data/shop.js";
+import { AREAS, CHANNELS, INGREDIENTS, ITEMS, ORDER_STATUSES, SHOP_STATUSES, SPICE_LEVELS, Shop, WEIGH } from "./data/shop.js";
 
 /**
  * Runs the merchant page and keeps its demo state in browser storage.
@@ -45,10 +45,28 @@ export class App {
   };
 
   /**
-   * No action here needs the site's own confirmation dialog: the counter's changes are
-   * undoable in one more command. The delivery dispatch is confirmed on the delivery site.
+   * Browser confirmation text for final order status changes.
    */
-  static DIALOGS = {};
+  static DIALOGS = {
+    close_order: {
+      en: {
+        title: "Close this order?",
+        sentence: "This status change is final.",
+        confirm: "Confirm status change",
+        decline: "Keep order unchanged",
+        technical: "Technical details",
+        labels: { order: "Order", status: "Final status" },
+      },
+      zh: {
+        title: "要結束這筆訂單嗎？",
+        sentence: "此狀態變更無法復原。",
+        confirm: "確認變更狀態",
+        decline: "保留原狀態",
+        technical: "技術細節",
+        labels: { order: "訂單", status: "最終狀態" },
+      },
+    },
+  };
 
   /**
    * Find the page's elements.
@@ -249,6 +267,32 @@ export class App {
    * :return: {ok: true, order} or a refusal.
    */
   static updateOrder(args) {
+    if (App.isTerminal(args.status)) {
+      return { ok: false, reason: "Use website_close_order for cancelled or completed.", field: "status" };
+    }
+    return App.applyOrderUpdate(args);
+  }
+
+  static isTerminal(status) {
+    return status === "cancelled" || status === "completed";
+  }
+
+  static closeOrder({ orderId, status }) {
+    if (!App.isTerminal(status)) {
+      return { ok: false, reason: "Use cancelled or completed with website_close_order.", field: "status" };
+    }
+    return App.applyOrderUpdate({ orderId, status });
+  }
+
+  reviewDetails(action, args) {
+    if (action !== "close_order") {
+      return {};
+    }
+    const labels = App.DIALOGS.close_order[App.lang].labels;
+    return { [labels.order]: args.orderId, [labels.status]: App.nameOf(ORDER_STATUSES, args.status) };
+  }
+
+  static applyOrderUpdate(args) {
     const result = Shop.updateOrder(App.state(), args);
     if (result.ok) {
       App.changed();
@@ -340,11 +384,22 @@ export class App {
   }
 
   /**
-   * Find a record of a list by id, and name it in the page's language.
+   * Name an inventory unit in the page's language.
+   *
+   * :param unit: The unit id, such as "kg".
+   * :return: The unit as shown.
+   */
+  static unitName(unit) {
+    const names = { kg: "公斤", pcs: "個", heads: "顆", bags: "包" };
+    return App.lang === "zh" ? (names[unit] || unit) : unit;
+  }
+
+  /**
+   * Find a list entry's name in the page's language.
    *
    * :param list: A list of {id, en, zh}.
    * :param id: The id.
-   * :return: The name.
+   * :return: The localized name, or the id when it is not in the list.
    */
   static nameOf(list, id) {
     const found = list.find(entry => entry.id === id);
@@ -397,7 +452,7 @@ export class App {
     document.querySelector("#demo-note").textContent = App.t("demo_note");
     document.querySelector("#partner-customer").textContent = App.t("partner_customer");
     document.querySelector("#partner-delivery").textContent = App.t("partner_delivery");
-    document.querySelector("#weigh-rate").textContent = App.t("weigh_rate", { rate: WEIGH.pricePer100g });
+    document.querySelector("#weigh-rate").textContent = App.t("weigh_rate", { rate: WEIGH.pricePer100g, minimum: WEIGH.minAmount });
     this.renderAll();
   }
 
@@ -471,12 +526,16 @@ export class App {
         amount: App.money(platter.amount), spice: App.nameOf(SPICE_LEVELS, platter.spice), grams: platter.grams ? `, ${platter.grams} g` : "",
       })));
     }
-    const meta = [order.customer, order.placedAt];
-    if (order.table) {
-      meta.push(App.t("order_table", { table: order.table }));
+    // Show the customer's name, not a duplicate of the table; localize areas and placeholders.
+    const tableLabel = order.table ? App.t("order_table", { table: order.table }) : "";
+    const tableName = /^table\s+\S+$/i.test(order.customer || "");
+    const named = { "Walk-in": "order_walkin", Counter: "order_counter" }[order.customer];
+    const meta = [tableName ? tableLabel : (named ? App.t(named) : order.customer), order.placedAt === "now" ? App.t("order_now") : order.placedAt];
+    if (order.table && !tableName) {
+      meta.push(tableLabel);
     }
     if (order.area) {
-      meta.push(App.t("order_to", { area: order.area }));
+      meta.push(App.t("order_to", { area: App.nameOf(AREAS, order.area) }));
     }
     card.append(heading, App.element("p", meta.join(" · "), "demo-note"), list);
     const totals = App.element("p", App.t("order_total", { total: App.money(order.total) }));
@@ -488,7 +547,12 @@ export class App {
       const shipping = order.trackingNumber
         ? App.t("order_tracking", { number: order.trackingNumber })
         : (order.needsDelivery ? App.t("order_needs_delivery") : "");
-      const hint = order.shippingHint ? ` ${order.shippingHint}` : "";
+      let hint = "";
+      if (order.channel === "cold_chain") {
+        hint = order.area !== "main_island" ? App.t("ship_outlying")
+          : order.freeShipping ? App.t("ship_free") : App.t("ship_short", { amount: 1200 - order.total });
+        hint = ` ${hint}`;
+      }
       card.append(App.element("p", `${shipping}${hint}`.trim(), "demo-note"));
     }
     const actions = App.element("div", undefined, "order-actions");
@@ -496,7 +560,14 @@ export class App {
       const button = App.element("button", App.t(`btn_${next}`));
       button.type = "button";
       button.setAttribute("data-next", next);
-      button.addEventListener("click", () => App.updateOrder({ orderId: order.id, status: next }));
+      button.addEventListener("click", () => {
+        const args = { orderId: order.id, status: next };
+        if (!App.isTerminal(next)) {
+          App.updateOrder(args);
+        } else if (window.confirm(App.t("confirm_close", { order: order.id, status: App.nameOf(ORDER_STATUSES, next) }))) {
+          App.closeOrder(args);
+        }
+      });
       actions.append(button);
     }
     card.append(actions);
@@ -551,8 +622,16 @@ export class App {
    */
   onGrams() {
     const grams = Number(document.querySelector("#weigh-grams").value);
+    const amount = document.querySelector("#weigh-amount");
     if (grams > 0) {
-      document.querySelector("#weigh-amount").value = String(Shop.amountForGrams(grams));
+      if (!amount.readOnly) {
+        this.manualWeighAmount = amount.value;
+      }
+      amount.value = String(Shop.amountForGrams(grams));
+      amount.readOnly = true;
+    } else if (amount.readOnly) {
+      amount.value = this.manualWeighAmount;
+      amount.readOnly = false;
     }
   }
 
@@ -580,6 +659,8 @@ export class App {
       order: result.order.id, total: App.money(result.order.total),
     });
     this.weighForm.reset();
+    document.querySelector("#weigh-amount").readOnly = false;
+    this.manualWeighAmount = "";
   }
 
   /**
@@ -602,7 +683,7 @@ export class App {
         App.changed();
       });
       const stockCell = App.element("td");
-      stockCell.append(stock, ` ${entry.unit}`);
+      stockCell.append(stock, ` ${App.unitName(entry.unit)}`);
       const levelCell = App.element("td");
       const meter = App.element("span", undefined, `meter level-${entry.level}`);
       const fill = App.element("span", undefined, "meter-fill");
@@ -612,13 +693,13 @@ export class App {
       row.append(
         App.element("td", App.lang === "zh" ? entry.nameZh : entry.name),
         stockCell,
-        App.element("td", `${entry.par} ${entry.unit}`),
+        App.element("td", `${entry.par} ${App.unitName(entry.unit)}`),
         levelCell,
       );
       return row;
     }));
     document.querySelector("#restock-list").replaceChildren(...restock.items.filter(entry => entry.level !== "ok").map(entry => App.element("li", App.t("restock_line", {
-      name: App.lang === "zh" ? entry.nameZh : entry.name, quantity: entry.suggestedQuantity, unit: entry.unit, stock: entry.stock, par: entry.par,
+      name: App.lang === "zh" ? entry.nameZh : entry.name, quantity: entry.suggestedQuantity, unit: App.unitName(entry.unit), stock: entry.stock, par: entry.par,
     }))));
   }
 

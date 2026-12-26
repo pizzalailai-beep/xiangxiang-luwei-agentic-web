@@ -2,12 +2,14 @@
 // origins to the public ones everywhere that matters, and leaves no local address behind.
 // Run: node --test "tests/*.test.mjs"
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 
+const run = promisify(execFile);
 const ROOT = path.resolve(import.meta.dirname, "..");
 const ORIGINS = { customer: "https://luwei-customer.example", delivery: "https://luwei-delivery.example", merchant: "https://luwei-merchant.example" };
 
@@ -19,10 +21,10 @@ const ORIGINS = { customer: "https://luwei-customer.example", delivery: "https:/
 async function build() {
   const parent = await mkdtemp(path.join(os.tmpdir(), "luwei-deploy-"));
   const output = path.join(parent, "out");
-  execFileSync(process.execPath, [
+  await run(process.execPath, [
     path.join(ROOT, "scripts", "build_deploy.mjs"), output,
     "--customer", ORIGINS.customer, "--delivery", ORIGINS.delivery, "--merchant", ORIGINS.merchant,
-  ], { stdio: "pipe" });
+  ]);
   return { parent, output };
 }
 
@@ -44,6 +46,11 @@ test("the deployment build rewrites the peers, the bridge callers and the partne
       const tools = config.tools.flatMap(tool => tool.tools || []);
       assert.ok(tools.includes(`${ORIGINS.delivery}/delivery_service`), network);
     }
+    const merchantManifest = await readJson(path.join(merchant, "agent-manifest.json"));
+    assert.ok(merchantManifest.actions.agentTools.includes("close_order"));
+    const merchantNetwork = await readJson(path.join(merchant, "xiangxiang_merchant.network.json"));
+    assert.ok(merchantNetwork.tools.some(tool => tool.name === "merchant_assistant" && tool.tools.includes("website_close_order")));
+    assert.ok(merchantNetwork.tools.some(tool => tool.toolbox === "website_close_order"));
     // The bridge lists the public callers.
     const bridge = await readFile(path.join(delivery, "bridge", "bridge-actions.js"), "utf8");
     assert.ok(bridge.includes(`"${ORIGINS.customer}"`) && bridge.includes(`"${ORIGINS.merchant}"`));
@@ -73,8 +80,9 @@ test("the deployment build rewrites the peers, the bridge callers and the partne
 test("the deployment build refuses an http origin and an existing folder", async () => {
   const parent = await mkdtemp(path.join(os.tmpdir(), "luwei-deploy-"));
   try {
-    assert.throws(() => execFileSync(process.execPath, [path.join(ROOT, "scripts", "build_deploy.mjs"), path.join(parent, "out"), "--customer", "http://example.com"], { stdio: "pipe" }));
-    assert.throws(() => execFileSync(process.execPath, [path.join(ROOT, "scripts", "build_deploy.mjs"), parent], { stdio: "pipe" }));
+    await assert.rejects(run(process.execPath, [path.join(ROOT, "scripts", "build_deploy.mjs"), path.join(parent, "out"), "--customer", "http://example.com"]), { code: 1 });
+    await assert.rejects(stat(path.join(parent, "out")), { code: "ENOENT" });
+    await assert.rejects(run(process.execPath, [path.join(ROOT, "scripts", "build_deploy.mjs"), parent]), { code: 1 });
   } finally {
     await rm(parent, { recursive: true, force: true });
   }

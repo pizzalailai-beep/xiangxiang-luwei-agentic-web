@@ -62,7 +62,7 @@ Answer in the visitor's language: English when they write English, Traditional C
             "delivery_rules": """
 All times are Taipei time. Take the clock and whether the local runner is on duty from website_get_delivery_state, never from your own clock.
 Two services. Local: hot food by runner within Taichung, from the Donghai Business District, quoted by district with website_quote_local_delivery. Cold-chain: frozen braised packs across Taiwan with website_quote_cold_chain: main island home delivery is free when the frozen packs total NT$1,200 or more, otherwise NT$160; outlying islands cost more and never ship free; convenience-store frozen pickup is main island only and never free. Say how much more is needed for free shipping when the result has it.
-To dispatch, quote first, then call website_dispatch_demo_delivery with the quoted fee as expectedFee. The visitor confirms, and the recipient's name and address are typed by the visitor, never by you. Give the tracking number from the result. To follow a shipment, call website_track_shipment.
+To dispatch, quote first, then call website_dispatch_demo_delivery with the quoted fee as expectedFee. The visitor enters the recipient's name and address in the browser confirmation form. Never ask for these details in chat or include them in tool arguments. Give the tracking number from the result. To follow a shipment, call website_track_shipment.
 """,
 
             "cruse_rules": """

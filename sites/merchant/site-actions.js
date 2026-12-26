@@ -3,8 +3,7 @@
 // "actions.agentTools" become model tools, called website_<name>.
 //
 // Each action wraps a method on App, so the assistant and the page's own buttons follow one
-// set of rules. The counter's changes are undone with one more command, so none needs the
-// runtime's confirmation; the delivery partner confirms its dispatch on its own site.
+// set of rules. Terminal transitions require the runtime’s confirmation.
 import { App } from "./script.js";
 import { INGREDIENTS, ITEMS, SHOP_STATUSES, SPICE_LEVELS } from "./data/shop.js";
 
@@ -20,6 +19,7 @@ class SiteActions {
   static registerActions(actions) {
     actions.register(SiteActions.getStateAction());
     actions.register(SiteActions.updateOrderAction());
+    actions.register(SiteActions.closeOrderAction());
     actions.register(SiteActions.toggleSoldOutAction());
     actions.register(SiteActions.addWeighedAction());
     actions.register(SiteActions.setShopStatusAction());
@@ -49,7 +49,7 @@ class SiteActions {
   static updateOrderAction() {
     return {
       name: "update_order_status",
-      description: "Call it only when the visitor asks. Move an order along: new to accepted or cancelled, accepted to ready or cancelled, ready to completed. Also attaches a delivery tracking number (such as TW-LC1001) that delivery_service gave, to a local_delivery or cold_chain order. Returns the order, or ok false with the allowed next statuses.",
+      description: "Call it only when the visitor asks. Move new orders to accepted and accepted orders to ready. Use website_close_order for cancelled or completed. Also attaches a delivery tracking number (such as TW-LC1001) that delivery_service gave, to a local_delivery or cold_chain order. Returns the order, or ok false with the allowed next statuses.",
       effect: "write",
       inputSchema: {
         type: "object",
@@ -57,11 +57,29 @@ class SiteActions {
         required: ["orderId"],
         properties: {
           orderId: { type: "string", maxLength: 20, description: "The order id from get_merchant_state, such as A-102 or D-201." },
-          status: { type: "string", enum: ["accepted", "ready", "completed", "cancelled"], description: "The new status." },
+          status: { type: "string", maxLength: 20, description: "Use accepted or ready. For cancelled or completed, call website_close_order." },
           trackingNumber: { type: "string", maxLength: 20, description: "A tracking number from delivery_service to attach to a delivery order." },
         },
       },
       execute: args => App.updateOrder(args),
+    };
+  }
+
+  static closeOrderAction() {
+    return {
+      name: "close_order",
+      description: "Only when asked, cancel a new or accepted order, or complete a ready order. The browser asks the visitor to confirm this final change.",
+      effect: "irreversible",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["orderId", "status"],
+        properties: {
+          orderId: { type: "string", maxLength: 20, description: "An order id from get_merchant_state." },
+          status: { type: "string", enum: ["cancelled", "completed"] },
+        },
+      },
+      execute: args => App.closeOrder(args),
     };
   }
 
@@ -96,14 +114,14 @@ class SiteActions {
   static addWeighedAction() {
     return {
       name: "add_weighed_luwei",
-      description: "Call it only when the visitor asks. Add a weighed braised platter, priced by an NT$ amount at a spice level, to an open order, or to a new counter ticket when orderId is left out. Give grams if the visitor says the weight (the counter rate is in get_merchant_state). Returns the order with its new total.",
+      description: "Call it only when the visitor asks. Add a weighed braised platter, priced by an NT$ amount at a spice level, to an open order, or to a new counter ticket when orderId is left out. Give grams when the visitor specifies weight. The site computes the price with a NT$10 minimum. Otherwise give amount. Returns the order with its new total.",
       effect: "write",
       inputSchema: {
         type: "object",
         additionalProperties: false,
-        required: ["amount", "spice"],
+        required: ["spice"],
         properties: {
-          amount: { type: "integer", minimum: 10, maximum: 3000, description: "The platter's price in whole NT$." },
+          amount: { type: "integer", minimum: 10, maximum: 3000, description: "The platter's price in whole NT$ when no weight is given." },
           spice: { type: "string", enum: SPICE_LEVELS.map(level => level.id), description: "none, mild, light, medium or hot." },
           grams: { type: "integer", minimum: 1, maximum: 5000, description: "The weight in grams, if known." },
           orderId: { type: "string", maxLength: 20, description: "An open order id. Leave out for a new counter ticket." },

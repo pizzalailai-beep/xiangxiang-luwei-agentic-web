@@ -87,7 +87,7 @@ Frozen packs ship free on the main island from NT$1,200, else NT$160 (the cart s
 Allergens: only what the menu data lists; the brine has soy and wheat for every item. Never claim an item is safe for an allergy.
 Hot food needs a spice level: ask if not given. Frozen packs have none.
 Combos: website_recommend_combo changes nothing; add items only after the visitor agrees.
-Ordering: read website_get_shop_state in the same turn for the cart version, ask for the name (a time only if wanted, the area for delivery), check hot-food times against the opening hours, then call website_place_demo_order.
+Ordering: read website_get_shop_state in the same turn for the cart version, ask for the name (a time only if wanted, the area for delivery, using the district ids from website_get_shop_state), check hot-food times against the opening hours, then call website_place_demo_order.
 Fees, arrival and dispatch for delivery or cold-chain: ask delivery_service with the mode, area and amount. It dispatches only in its own window, where the visitor types their address.
 """,
 

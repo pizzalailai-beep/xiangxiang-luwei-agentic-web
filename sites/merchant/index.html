@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Xiangxiang Luwei merchant counter and kitchen: today's order queue, one-click sold-out board, weigh-in luwei calculator, shop status and ingredient restock alerts, in English or Traditional Chinese. Open demo, no login.">
     <title>Xiangxiang Merchant Counter 鄉香櫃檯與廚房</title>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Xiangxiang Merchant Counter 鄉香櫃檯與廚房">
+    <meta property="og:description" content="Xiangxiang Luwei merchant counter and kitchen: today's order queue, one-click sold-out board, weigh-in luwei calculator, shop status and ingredient restock alerts, in English or Traditional Chinese. Open demo, no login.">
+    <meta property="og:url" content="https://merchant.luwei.store/">
+    <meta property="og:image" content="https://merchant.luwei.store/assets/images/hero-beef-noodle.jpg">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,6 +38,7 @@
           <span class="lang-zh">繁體中文</span><span class="lang-sep">/</span><span class="lang-en">EN</span>
         </button>
       </div>
+      <div class="site-switch" role="navigation" aria-label="Open Xiangxiang sites" data-i18n-attr="aria-label:sw_aria"><span class="site-switch-label" data-i18n="sw_label">Sites</span><a href="http://127.0.0.1:8096/" data-i18n="sw_customer">Customer</a><a href="http://127.0.0.1:8097/" data-i18n="sw_delivery">Delivery</a><a href="http://127.0.0.1:8098/" aria-current="page" data-i18n="sw_merchant">Merchant</a></div>
     </header>
     <main>
       <section class="intro" aria-labelledby="welcome">
@@ -68,7 +75,7 @@
         <form id="weigh-form" class="card">
           <p class="demo-note" id="weigh-rate"></p>
           <label for="weigh-grams" data-i18n="weigh_grams">Weight on the scale (g, optional)</label>
-          <input id="weigh-grams" name="grams" type="number" min="0" max="5000" step="10" inputmode="numeric">
+          <input id="weigh-grams" name="grams" type="number" min="1" max="5000" step="1" inputmode="numeric">
           <label for="weigh-amount" data-i18n="weigh_amount">Amount (NT$)</label>
           <input id="weigh-amount" name="amount" type="number" min="10" max="3000" step="1" inputmode="numeric" required>
           <label for="weigh-spice" data-i18n="weigh_spice">Spice level</label>
@@ -96,12 +103,17 @@
         <p data-i18n="asst_intro">Ask for the order queue, mark an item sold out, add a weighed platter, switch the shop status, get the restock list, or ask the delivery partner to track a shipment or dispatch a rider.</p>
         <p class="assistant-note" data-i18n="asst_note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
         <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <div class="demo-chips" id="demo-chips">
+          <p class="demo-chips-label" data-i18n="chips_label">Try one:</p>
+          <div class="demo-chip-list"><button class="demo-chip" type="button" data-i18n="chip_1">Which orders are new?</button><button class="demo-chip" type="button" data-i18n="chip_2">Mark dried tofu sold out</button><button class="demo-chip" type="button" data-i18n="chip_3">Which ingredients need restocking?</button></div>
+          <p id="chip-hint" class="demo-chip-hint" role="status"></p>
+        </div>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div class="assistant-tools">
             <div data-ns-slot="agents"></div>
             <details class="assistant-settings">
-              <summary>⚙ AI model settings</summary>
+              <summary data-i18n="asst_settings">⚙ AI model settings</summary>
               <div data-ns-slot="settings"></div>
             </details>
           </div>

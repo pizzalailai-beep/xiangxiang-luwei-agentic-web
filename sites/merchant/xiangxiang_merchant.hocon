@@ -69,9 +69,9 @@ Partner tools ask another site's assistant after the visitor agrees on a card th
 
             "counter_rules": """
 Read the counter with website_get_merchant_state before answering, and again in each turn that needs it.
-Orders move new, accepted, ready, completed (cancel only from new or accepted). Use website_update_order_status only when asked.
+Use website_update_order_status for new to accepted, accepted to ready, and tracking numbers. To cancel new or accepted orders or complete ready orders, use website_close_order. Call it only when asked. The browser confirms final changes.
 To mark an item sold out or back in stock, call website_toggle_item_sold_out with the item id and soldOut true or false. Flag beef items when the visitor asks what contains beef.
-For a weighed platter, call website_add_weighed_luwei with an NT$ amount and a spice level (none, mild, light, medium, hot), and an order id or none for a new ticket.
+For a weighed platter, call website_add_weighed_luwei with grams (the site calculates the price at NT$45 per 100 g with a NT$10 minimum) or an NT$ amount, and a spice level (none, mild, light, medium, hot), and an order id or none for a new ticket.
 Shop status is open (營業中), break (臨時休息) or closed (已打烊): use website_set_shop_status.
 For stock, call website_get_restock_list and give each low item's suggested quantity.
 Delivery and cold-chain orders: ask delivery_service to track a shipment, quote, or request a rider or cold-chain pickup. It dispatches only in its own confirmation window, where the visitor types the recipient's details. When it returns a tracking number, attach it with website_update_order_status.
@@ -120,6 +120,7 @@ How to work:
             "tools": [
                 "website_get_merchant_state",
                 "website_update_order_status",
+                "website_close_order",
                 "website_toggle_item_sold_out",
                 "website_add_weighed_luwei",
                 "website_set_shop_status",

@@ -50,19 +50,19 @@ export class App {
     dispatch_demo_delivery: {
       en: {
         title: "Dispatch this demo delivery?",
-        sentence: "We will create a demo tracking number for the delivery below. It is simulated: nothing is picked up, paid or shipped.",
+        sentence: "Enter the recipient’s name and address here. Confirming creates a demo tracking number. Nothing is picked up, paid or shipped.",
         confirm: "Dispatch the delivery",
         decline: "Don't dispatch",
         technical: "Technical details",
-        labels: { service: "Service", area: "To", fee: "Fee", amount: "Order amount", recipient: "Recipient", note: "Note" },
+        labels: { service: "Service", area: "To", fee: "Fee", amount: "Order amount", arrival: "Arrival", note: "Note" },
       },
       zh: {
         title: "要派送這筆示範訂單嗎？",
-        sentence: "我們會為下列配送產生一組示範追蹤編號。此為模擬：不會真的取件、收款或寄送。",
+        sentence: "請在此輸入收件人姓名與地址。確認後會產生示範追蹤編號，不會真的取件、收款或寄送。",
         confirm: "派送",
         decline: "不要派送",
         technical: "技術細節",
-        labels: { service: "服務", area: "送往", fee: "運費", amount: "訂單金額", recipient: "收件人", note: "提醒" },
+        labels: { service: "服務", area: "送往", fee: "運費", amount: "訂單金額", arrival: "預計送達", note: "提醒" },
       },
     },
   };
@@ -387,20 +387,27 @@ export class App {
    * :return: A refusal, or {ok: true, quote, ...}.
    */
   static checkDispatch(args) {
+    const check = App.checkDispatchQuote(args);
+    if (!check.ok) {
+      return check;
+    }
+    const name = String(args.recipientName || "").trim();
+    if (!name) {
+      return App.refusal("r_name", "recipientName");
+    }
+    if (!String(args.address || "").trim()) {
+      return App.refusal("r_address", "address");
+    }
+    return check;
+  }
+
+  static checkDispatchQuote(args) {
     if (args.service !== "local" && args.service !== "cold_chain") {
       return App.refusal("r_service", "service");
     }
     const amount = args.orderAmount;
     if (!Number.isInteger(amount) || amount < 0) {
       return App.refusal("r_amount", "orderAmount");
-    }
-    const name = String(args.recipientName || "").trim();
-    if (!name) {
-      return App.refusal("r_name", "recipientName");
-    }
-    const address = String(args.address || "").trim();
-    if (!address) {
-      return App.refusal("r_address", "address");
     }
     const quote = args.service === "local"
       ? Rates.quoteLocal(args.area, amount)
@@ -416,8 +423,6 @@ export class App {
     return {
       ok: true,
       quote: quote,
-      recipientName: name,
-      address: address,
       orderRef: String(args.orderRef || "").trim().slice(0, 40),
       warnings: args.service === "local" && !runner.onDuty ? ["runner_off_duty"] : [],
     };
@@ -448,7 +453,6 @@ export class App {
       orderAmount: quote.orderAmount,
       orderRef: check.orderRef,
       arrival: args.service === "local" ? quote.eta : quote.arrival,
-      recipientInitial: Array.from(check.recipientName)[0],
       createdAt: App.now().getTime(),
     };
     App.saveShipment(shipment);
@@ -459,44 +463,22 @@ export class App {
       ok: true,
       shipment: App.shipmentView(shipment),
       warnings: check.warnings,
-      note: "Dispatched as a demo: nothing is picked up, paid or shipped. The recipient's name and address stay on this site.",
+      note: "Dispatched as a demo: nothing is picked up, paid or shipped. The recipient's name and address are never returned to the chat.",
     };
   }
 
   /**
-   * Dispatch through the assistant's action (the runtime has asked the visitor first).
-   *
-   * :param args: The validated arguments.
-   * :return: The result of dispatch().
+   * Present the validated quote in the browser confirmation form.
    */
-  dispatch(args) {
-    return App.dispatch(args);
-  }
-
-  /**
-   * Build the readable details of the dispatch, for the confirmation dialog, from the same
-   * check the dispatch runs first. When the check refuses, return {refusal: reason}.
-   *
-   * :param action: The action name.
-   * :param args: The action's arguments.
-   * :return: Details by label, {refusal}, or {} for another action.
-   */
-  reviewDetails(action, args) {
-    if (action !== "dispatch_demo_delivery") {
-      return {};
-    }
-    const check = App.checkDispatch(args);
-    if (!check.ok) {
-      return { refusal: check.reason };
-    }
-    const words = App.DIALOGS[action][App.lang].labels;
+  static reviewDetails(args, check) {
+    const words = App.DIALOGS.dispatch_demo_delivery[App.lang].labels;
     const quote = check.quote;
     const details = {
       [words.service]: App.t(args.service === "local" ? "service_local" : "service_cold"),
       [words.area]: App.lang === "zh" ? (quote.districtNameZh || quote.regionNameZh) : (quote.districtName || quote.regionName),
       [words.fee]: quote.fee === 0 ? `${App.money(0)} (${App.lang === "zh" ? "免運" : "free shipping"})` : App.money(quote.fee),
       [words.amount]: App.money(quote.orderAmount),
-      [words.recipient]: check.recipientName,
+      [words.arrival]: quote.eta || quote.arrival,
     };
     if (check.warnings.length) {
       details[words.note] = App.t("warn_runner_closed", { hours: App.runnerStatus().hours });

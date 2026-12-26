@@ -26,6 +26,23 @@ export const CHANNELS = [
   { id: "cold_chain", en: "Cold-chain shipping", zh: "低溫宅配" },
 ];
 
+// Delivery areas an order can go to (ids match the delivery partner site).
+export const AREAS = [
+  { id: "longjing", en: "Longjing / Donghai", zh: "龍井區／東海" },
+  { id: "shalu", en: "Shalu District", zh: "沙鹿區" },
+  { id: "xitun", en: "Xitun District", zh: "西屯區" },
+  { id: "nantun", en: "Nantun District", zh: "南屯區" },
+  { id: "dadu", en: "Dadu District", zh: "大肚區" },
+  { id: "north", en: "North District", zh: "北區" },
+  { id: "west", en: "West District", zh: "西區" },
+  { id: "central", en: "Central District", zh: "中區" },
+  { id: "east", en: "East District", zh: "東區" },
+  { id: "south", en: "South District", zh: "南區" },
+  { id: "beitun", en: "Beitun District", zh: "北屯區" },
+  { id: "main_island", en: "Taiwan main island", zh: "台灣本島" },
+  { id: "outlying_island", en: "Outlying islands", zh: "離島" },
+];
+
 export const ORDER_STATUSES = [
   { id: "new", en: "New", zh: "新訂單" },
   { id: "accepted", en: "Accepted", zh: "已接單" },
@@ -234,7 +251,7 @@ export class Shop {
    * :return: The amount in whole NT$ at WEIGH.pricePer100g.
    */
   static amountForGrams(grams) {
-    return Math.round((grams / 100) * WEIGH.pricePer100g);
+    return Math.max(WEIGH.minAmount, Math.round(grams * WEIGH.pricePer100g / 100));
   }
 
   /**
@@ -247,7 +264,12 @@ export class Shop {
    * :return: {ok: true, order, platter} or a refusal.
    */
   static addWeighed(state, args) {
-    if (!Number.isInteger(args.amount) || args.amount < WEIGH.minAmount || args.amount > WEIGH.maxAmount) {
+    const hasWeight = args.grams !== undefined;
+    if (hasWeight && (!Number.isInteger(args.grams) || args.grams < 1 || args.grams > 5000)) {
+      return { ok: false, reason: "Enter a whole weight from 1 to 5000 g.", field: "grams" };
+    }
+    const amount = hasWeight ? Shop.amountForGrams(args.grams) : args.amount;
+    if (!Number.isInteger(amount) || amount < WEIGH.minAmount || amount > WEIGH.maxAmount) {
       return { ok: false, reason: `The amount must be a whole number of NT$ from ${WEIGH.minAmount} to ${WEIGH.maxAmount}.`, field: "amount" };
     }
     if (!SPICE_LEVELS.some(level => level.id === args.spice)) {
@@ -275,7 +297,7 @@ export class Shop {
       state.orders.push(order);
     }
     const platter = {
-      amount: args.amount,
+      amount: amount,
       spice: args.spice,
       grams: Number.isInteger(args.grams) ? args.grams : null,
       note: String(args.note || "").slice(0, 80),

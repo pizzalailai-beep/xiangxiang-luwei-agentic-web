@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Xiangxiang Delivery & Cold-Chain Shipping: local Taichung runner delivery and Taiwan cold-chain frozen shipping with free shipping from NT$1,200. Quotes, demo dispatch and live tracking, in English or Traditional Chinese. Demo data.">
     <title>Xiangxiang Delivery 鄉香外送與低溫宅配 · Taichung &amp; Taiwan</title>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Xiangxiang Delivery 鄉香外送與低溫宅配 · Taichung &amp; Taiwan">
+    <meta property="og:description" content="Xiangxiang Delivery & Cold-Chain Shipping: local Taichung runner delivery and Taiwan cold-chain frozen shipping with free shipping from NT$1,200. Quotes, demo dispatch and live tracking, in English or Traditional Chinese. Demo data.">
+    <meta property="og:url" content="https://delivery.luwei.store/">
+    <meta property="og:image" content="https://delivery.luwei.store/assets/images/hero-frozen-beef-shank.jpg">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,6 +38,7 @@
           <span class="lang-zh">繁體中文</span><span class="lang-sep">/</span><span class="lang-en">EN</span>
         </button>
       </div>
+      <div class="site-switch" role="navigation" aria-label="Open Xiangxiang sites" data-i18n-attr="aria-label:sw_aria"><span class="site-switch-label" data-i18n="sw_label">Sites</span><a href="http://127.0.0.1:8096/" data-i18n="sw_customer">Customer</a><a href="http://127.0.0.1:8097/" aria-current="page" data-i18n="sw_delivery">Delivery</a><a href="http://127.0.0.1:8098/" data-i18n="sw_merchant">Merchant</a></div>
     </header>
     <main>
       <section class="intro" aria-labelledby="welcome">
@@ -47,7 +54,7 @@
           </ul>
         </div>
         <figure class="intro-photo">
-          <img src="assets/images/hero-frozen-beef-shank.jpg" width="640" height="420" alt="Frozen braised beef shank pack, ready to ship" loading="eager">
+          <img src="assets/images/hero-frozen-beef-shank.jpg" width="401" height="310" alt="Braised beef shank slices with scallions on a wooden board" loading="eager">
           <figcaption><span class="dot cold" aria-hidden="true"></span> −18°C</figcaption>
         </figure>
       </section>
@@ -82,7 +89,7 @@
 
       <section id="dispatch" aria-labelledby="dispatch-heading">
         <h2 id="dispatch-heading" data-i18n="dispatch_heading">Dispatch a demo delivery</h2>
-        <p data-i18n="dispatch_note">Creates a demo tracking number. Nothing is picked up, paid or shipped. You type the recipient's name and address here, never in a chat.</p>
+        <p data-i18n="dispatch_note">Creates a demo tracking number. Nothing is picked up, paid or shipped. Enter the recipient’s name and address in this form, or in the browser confirmation form if you use the assistant. Keep these details out of chat.</p>
         <form id="dispatch-form" class="card">
           <label for="dispatch-service" data-i18n="field_service">Service</label>
           <select id="dispatch-service" name="service"></select>
@@ -120,12 +127,17 @@
         <p data-i18n="asst_intro">Ask for a local Taichung quote or a cold-chain quote (free shipping from NT$1,200), dispatch a demo delivery, or track a shipment. Ask in English or Traditional Chinese.</p>
         <p class="assistant-note" data-i18n="asst_note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
         <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <div class="demo-chips" id="demo-chips">
+          <p class="demo-chips-label" data-i18n="chips_label">Try one:</p>
+          <div class="demo-chip-list"><button class="demo-chip" type="button" data-i18n="chip_1">Quote local delivery to Beitun for NT$600</button><button class="demo-chip" type="button" data-i18n="chip_2">How much for cold-chain to the main island for NT$1,050?</button><button class="demo-chip" type="button" data-i18n="chip_3">Which Taichung districts do you deliver to?</button></div>
+          <p id="chip-hint" class="demo-chip-hint" role="status"></p>
+        </div>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div class="assistant-tools">
             <div data-ns-slot="agents"></div>
             <details class="assistant-settings">
-              <summary>⚙ AI model settings</summary>
+              <summary data-i18n="asst_settings">⚙ AI model settings</summary>
               <div data-ns-slot="settings"></div>
             </details>
           </div>

@@ -658,3 +658,22 @@ body > dialog:not(.assistant-review) {
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; scroll-behavior: auto !important; } }
 
 .lang-toggle, .lang-toggle:hover { background: transparent; margin: 0; }
+
+/* ---- Quick site switcher under the header ---- */
+.site-switch { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 5px 12px; font-size: .8rem; background: #0f0f11; border-top: 1px solid #27272a; }
+.site-switch-label { margin-right: 6px; color: #a1a1aa; font-weight: 500; }
+.site-switch a { padding: 3px 12px; color: #d4d4d8; text-decoration: none; font-weight: 500; border-radius: 999px; white-space: nowrap; }
+.site-switch a:hover { color: #fff; background: #27272a; }
+.site-switch a[aria-current="page"] { color: #fff; background: #c2410c; font-weight: 700; }
+@media (max-width: 480px) { .site-switch-label { display: none; } .site-switch { gap: 2px; padding: 4px 8px; } .site-switch a { padding: 3px 10px; } }
+
+/* ---- One-click demo prompts ---- */
+.demo-chips { margin: 14px 0; }
+.demo-chips-label { margin: 0 0 6px; font-size: .86rem; font-weight: 700; color: var(--muted); }
+.demo-chip-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.demo-chip { padding: 7px 14px; font: inherit; font-size: .88rem; font-weight: 500; color: #9a3412; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; }
+.demo-chip:hover { background: #fff7ed; border-color: #c2410c; }
+.demo-chip:focus-visible { outline: 2px solid #c2410c; outline-offset: 2px; }
+.demo-chip-hint { margin: 8px 0 0; font-size: .84rem; color: var(--muted); }
+/* Compact top bar on phones: wrap the links instead of clipping them. */
+@media (max-width: 720px) { nav { flex-wrap: wrap; overflow-x: visible; gap: 0; } nav a { padding: 6px 9px; font-size: .84rem; } }

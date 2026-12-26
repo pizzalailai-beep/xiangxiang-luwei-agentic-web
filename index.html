@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Xiangxiang Luwei 鄉香滷味小吃, Est. 1981, Donghai Business District, Taichung. 12-spice heritage brine. Hot food menu, beef-free options and nationwide cold-chain frozen delivery, in English or Traditional Chinese. Ask the assistant or order a demo.">
     <title>Xiangxiang Luwei 鄉香滷味小吃 · Est. 1981 Taichung braised food</title>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Xiangxiang Luwei 鄉香滷味小吃 · Est. 1981 Taichung braised food">
+    <meta property="og:description" content="Xiangxiang Luwei 鄉香滷味小吃, Est. 1981, Donghai Business District, Taichung. 12-spice heritage brine. Hot food menu, beef-free options and nationwide cold-chain frozen delivery, in English or Traditional Chinese. Ask the assistant or order a demo.">
+    <meta property="og:url" content="https://agent.luwei.store/">
+    <meta property="og:image" content="https://agent.luwei.store/assets/images/hero-og.jpg">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,6 +36,7 @@
           <span class="lang-zh">繁體中文</span><span class="lang-sep">/</span><span class="lang-en">EN</span>
         </button>
       </div>
+      <div class="site-switch" role="navigation" aria-label="Open Xiangxiang sites" data-i18n-attr="aria-label:sw_aria"><span class="site-switch-label" data-i18n="sw_label">Sites</span><a href="http://127.0.0.1:8096/" aria-current="page" data-i18n="sw_customer">Customer</a><a href="http://127.0.0.1:8097/" data-i18n="sw_delivery">Delivery</a><a href="http://127.0.0.1:8098/" data-i18n="sw_merchant">Merchant</a></div>
     </header>
     <main>
       <section class="intro hero" aria-labelledby="welcome">
@@ -173,12 +180,17 @@
         </div>
         <p class="assistant-note" data-i18n="asst_note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
         <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+        <div class="demo-chips" id="demo-chips">
+          <p class="demo-chips-label" data-i18n="chips_label">Try one:</p>
+          <div class="demo-chip-list"><button class="demo-chip" type="button" data-i18n="chip_1">Show me beef-free noodle soups under NT$150</button><button class="demo-chip" type="button" data-i18n="chip_2">What frozen packs can ship free?</button><button class="demo-chip" type="button" data-i18n="chip_3">Ask the delivery site for a quote to Xitun</button></div>
+          <p id="chip-hint" class="demo-chip-hint" role="status"></p>
+        </div>
         <div id="agent-app">
           <div data-ns-slot="header"></div>
           <div class="assistant-tools">
             <div data-ns-slot="agents"></div>
             <details class="assistant-settings">
-              <summary>⚙ AI model settings</summary>
+              <summary data-i18n="asst_settings">⚙ AI model settings</summary>
               <div data-ns-slot="settings"></div>
             </details>
           </div>

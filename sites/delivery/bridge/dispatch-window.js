@@ -33,6 +33,84 @@ export class DispatchWindow {
 .dispatch-window input, .dispatch-window textarea { width: 100%; box-sizing: border-box; }
 `;
 
+  static TEXT = {
+    en: {
+      title: "Dispatch a delivery · Xiangxiang Delivery",
+      eyebrow: "Dispatching for another site's chat",
+      h1: "Confirm this delivery",
+      intro: "The assistant on {caller} asked us to dispatch this delivery for you. Type the recipient's details here, not in the chat. When you dispatch, its chat gets the tracking number and the fee, not the details.",
+      demo: "Developer demo: nothing is picked up, paid or shipped.",
+      svc: "Service",
+      svc_local: "Local Taichung runner",
+      svc_cold: "Taiwan cold-chain frozen shipping",
+      to: "To",
+      fee: "Fee",
+      fee_free: "NT$0 (free shipping)",
+      amount: "Order amount",
+      arrival: "Arrival",
+      delivery: "Delivery",
+      dispatch: "Dispatch demo delivery",
+      cancel: "Cancel",
+      recipient: "Recipient name",
+      address: "Delivery address (demo)",
+      done_h: "Demo delivery dispatched!",
+      done_num: "Your tracking number is",
+      done_line: "{service} to {area}, fee NT${fee}.",
+      done_note: "This window closes now. The chat on {caller} shows the tracking number too, and this site's live tracking list follows the shipment.",
+      cancelled: "Cancelled",
+      cancelled_p: "Nothing was dispatched. This window closes now, and the chat on {caller} carries on.",
+      another: "another site",
+    },
+    zh: {
+      title: "派送外送 · 鄉香外送",
+      eyebrow: "正在為另一個網站的對話派送",
+      h1: "確認這筆外送",
+      intro: "{caller} 上的小幫手請我們為你派送這筆外送。請在這裡輸入收件人資料，不要在聊天中輸入。派送後，該聊天只會收到追蹤編號與運費，不會收到收件資料。",
+      demo: "開發者示範：不會取件、收款或出貨。",
+      svc: "服務",
+      svc_local: "台中在地外送員",
+      svc_cold: "台灣低溫冷凍宅配",
+      to: "送往",
+      fee: "運費",
+      fee_free: "NT$0（免運）",
+      amount: "訂單金額",
+      arrival: "預計送達",
+      delivery: "外送",
+      dispatch: "派送示範外送",
+      cancel: "取消",
+      recipient: "收件人姓名",
+      address: "配送地址（示範）",
+      done_h: "示範外送已派送！",
+      done_num: "你的追蹤編號是",
+      done_line: "{service}，送往 {area}，運費 NT${fee}。",
+      done_note: "此視窗即將關閉。{caller} 的聊天也會顯示追蹤編號，本站的即時追蹤清單會持續更新這筆貨件。",
+      cancelled: "已取消",
+      cancelled_p: "未派送任何貨件。此視窗即將關閉，{caller} 的聊天會繼續。",
+      another: "另一個網站",
+    },
+  };
+
+  /**
+   * The visitor's language on this site, read from the same choice the page saves.
+   *
+   * :return: "en" or "zh".
+   */
+  static lang() {
+    return App.storedLanguage();
+  }
+
+  /**
+   * Translate a window text into the visitor's language on this site.
+   *
+   * :param key: The key in TEXT.
+   * :param params: Values for the {placeholders}.
+   * :return: The text.
+   */
+  static t(key, params = {}) {
+    const words = DispatchWindow.TEXT[DispatchWindow.lang()] || DispatchWindow.TEXT.en;
+    return (words[key] ?? DispatchWindow.TEXT.en[key]).replace(/\{(\w+)\}/g, (match, name) => String(params[name] ?? match));
+  }
+
   /**
    * Describe the shared dispatch.
    *
@@ -49,7 +127,7 @@ export class DispatchWindow {
       // The form below shows the delivery and asks the visitor to dispatch or cancel, so the
       // runtime's generic dialog is not needed.
       confirmsInWindow: true,
-      inputSchema: ActionDefs.dispatchSchema(false),
+      inputSchema: ActionDefs.dispatchSchema(),
       execute: DispatchWindow.dispatch,
     };
   }
@@ -62,7 +140,7 @@ export class DispatchWindow {
    * :return: A refusal now, or a promise of the shipment or the visitor's cancel.
    */
   static dispatch(args, context) {
-    const check = App.checkDispatch({ ...args, recipientName: "pending", address: "pending" });
+    const check = App.checkDispatchQuote(args);
     if (!check.ok) {
       return check;
     }
@@ -78,7 +156,7 @@ export class DispatchWindow {
    */
   static showForm(state, resolve) {
     state.resolve = resolve;
-    document.title = "Dispatch a delivery · Xiangxiang Delivery";
+    document.title = DispatchWindow.t("title");
     const sheet = document.createElement("link");
     sheet.rel = "stylesheet";
     sheet.href = new URL("../styles.css", import.meta.url).href;
@@ -102,9 +180,9 @@ export class DispatchWindow {
   static intro(state) {
     const intro = DispatchWindow.element("section", "");
     intro.append(
-      DispatchWindow.element("p", "Dispatching for another site's chat", "eyebrow"),
-      DispatchWindow.element("h1", "Confirm this delivery"),
-      DispatchWindow.element("p", `The assistant on ${state.caller} asked us to dispatch this delivery for you. Type the recipient's details here, not in the chat. When you dispatch, its chat gets the tracking number and the fee, not the details.`, "demo-note"),
+      DispatchWindow.element("p", DispatchWindow.t("eyebrow"), "eyebrow"),
+      DispatchWindow.element("h1", DispatchWindow.t("h1")),
+      DispatchWindow.element("p", DispatchWindow.t("intro", { caller: state.caller }), "demo-note"),
       DispatchWindow.element("p", "Developer demo: nothing is picked up, paid or shipped.", "demo-note"),
     );
     return intro;
@@ -121,16 +199,16 @@ export class DispatchWindow {
     const card = DispatchWindow.element("section", "", "card");
     const list = document.createElement("dl");
     const rows = [
-      ["Service", state.args.service === "local" ? "Local Taichung runner" : "Taiwan cold-chain frozen shipping"],
-      ["To", quote.districtName || quote.regionName],
-      ["Fee", quote.fee === 0 ? "NT$0 (free shipping)" : `NT$${quote.fee}`],
-      ["Order amount", `NT$${quote.orderAmount}`],
-      ["Arrival", quote.eta || quote.arrival],
+      [DispatchWindow.t("svc"), DispatchWindow.t(state.args.service === "local" ? "svc_local" : "svc_cold")],
+      [DispatchWindow.t("to"), DispatchWindow.areaName(quote)],
+      [DispatchWindow.t("fee"), quote.fee === 0 ? DispatchWindow.t("fee_free") : `NT$${quote.fee}`],
+      [DispatchWindow.t("amount"), `NT$${quote.orderAmount}`],
+      [DispatchWindow.t("arrival"), quote.eta || quote.arrival],
     ];
     for (const [term, value] of rows) {
       list.append(DispatchWindow.element("dt", term), DispatchWindow.element("dd", value));
     }
-    card.append(DispatchWindow.element("h2", "Delivery"), list);
+    card.append(DispatchWindow.element("h2", DispatchWindow.t("delivery")), list);
     return card;
   }
 
@@ -159,15 +237,15 @@ export class DispatchWindow {
     address.rows = 3;
     address.maxLength = 200;
     address.autocomplete = "street-address";
-    const submit = DispatchWindow.element("button", "Dispatch demo delivery");
+    const submit = DispatchWindow.element("button", DispatchWindow.t("dispatch"));
     submit.type = "submit";
-    const cancel = DispatchWindow.element("button", "Cancel", "secondary");
+    const cancel = DispatchWindow.element("button", DispatchWindow.t("cancel"), "secondary");
     cancel.type = "button";
     const actions = DispatchWindow.element("div", "", "actions");
     actions.append(submit, cancel);
     form.append(
-      DispatchWindow.label("window-recipient", "Recipient name"), name,
-      DispatchWindow.label("window-address", "Delivery address (demo)"), address,
+      DispatchWindow.label("window-recipient", DispatchWindow.t("recipient")), name,
+      DispatchWindow.label("window-address", DispatchWindow.t("address")), address,
       state.error, actions,
     );
     form.addEventListener("submit", DispatchWindow.submit.bind(null, state, box));
@@ -224,11 +302,11 @@ export class DispatchWindow {
   static confirmation(state, shipment) {
     const section = DispatchWindow.element("section", "", "card");
     section.append(
-      DispatchWindow.element("h2", "Demo delivery dispatched!"),
-      DispatchWindow.element("p", "Your tracking number is"),
+      DispatchWindow.element("h2", DispatchWindow.t("done_h")),
+      DispatchWindow.element("p", DispatchWindow.t("done_num")),
       DispatchWindow.element("p", shipment.trackingNumber, "number"),
-      DispatchWindow.element("p", `${shipment.serviceName} to ${shipment.area}, fee NT$${shipment.fee}.`),
-      DispatchWindow.element("p", `This window closes now. The chat on ${state.caller} shows the tracking number too, and this site's live tracking list follows the shipment.`, "demo-note"),
+      DispatchWindow.element("p", DispatchWindow.t("done_line", { service: DispatchWindow.t(shipment.service === "local" ? "svc_local" : "svc_cold"), area: DispatchWindow.areaName(state.quote), fee: shipment.fee })),
+      DispatchWindow.element("p", DispatchWindow.t("done_note", { caller: state.caller }), "demo-note"),
     );
     return section;
   }
@@ -246,8 +324,8 @@ export class DispatchWindow {
     state.done = true;
     const notice = DispatchWindow.element("section", "", "card");
     notice.append(
-      DispatchWindow.element("h2", "Cancelled"),
-      DispatchWindow.element("p", `Nothing was dispatched. This window closes now, and the chat on ${state.caller} carries on.`),
+      DispatchWindow.element("h2", DispatchWindow.t("cancelled")),
+      DispatchWindow.element("p", DispatchWindow.t("cancelled_p", { caller: state.caller })),
     );
     box.replaceChildren(notice);
     state.resolve({ ok: false, reason: "The visitor cancelled in the dispatch window. Nothing was dispatched." });
@@ -277,6 +355,18 @@ export class DispatchWindow {
   }
 
   /**
+   * Name a quote's destination in the visitor's language.
+   *
+   * :param quote: The quote.
+   * :return: The district or region name.
+   */
+  static areaName(quote) {
+    return DispatchWindow.lang() === "zh"
+      ? (quote.districtNameZh || quote.regionNameZh)
+      : (quote.districtName || quote.regionName);
+  }
+
+  /**
    * Give the host of the calling site, for the window's text.
    *
    * :param origin: The caller's origin from the bridge, if any.
@@ -286,7 +376,7 @@ export class DispatchWindow {
     try {
       return new URL(origin).host;
     } catch {
-      return "another site";
+      return DispatchWindow.t("another");
     }
   }
 

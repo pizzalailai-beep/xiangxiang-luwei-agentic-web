@@ -369,9 +369,43 @@ export class AssistantMount {
       document.querySelector("#ns-input")?.focus();
     }
   }
+  /**
+   * Put a suggested prompt into the chat box and focus it. It never sends the message.
+   *
+   * :param text: The prompt text.
+   */
+  static fillPrompt(text) {
+    const input = document.querySelector("#ns-input");
+    if (input) {
+      input.value = text;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.focus();
+    }
+    const hint = document.querySelector("#chip-hint");
+    if (hint) {
+      const key = AssistantMount.statusKey === "asst_needs_key" ? "chip_hint_key" : "chip_hint_ready";
+      hint.setAttribute("data-i18n", key);
+      hint.textContent = App.t(key);
+    }
+  }
 }
 
 // Boot only in a browser. Node tests import this file to check the dialog's words.
 if (typeof window !== "undefined") {
+  // On a phone the floating Ask us button hides while the order form is on screen, so it
+  // never sits on top of the quantity, name, pickup or Place demo order controls.
+  const fab = document.querySelector("#ask-fab");
+  const cart = document.querySelector("#cart");
+  if (fab && cart && "IntersectionObserver" in window) {
+    new IntersectionObserver(entries => {
+      fab.classList.toggle("is-covering-cart", entries.some(entry => entry.isIntersecting));
+    }).observe(cart);
+  }
+  document.addEventListener("click", event => {
+    const chip = event.target.closest?.(".demo-chip");
+    if (chip) {
+      AssistantMount.fillPrompt(chip.textContent.trim());
+    }
+  });
   await AssistantMount.start();
 }

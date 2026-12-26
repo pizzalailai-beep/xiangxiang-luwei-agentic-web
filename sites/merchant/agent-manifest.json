@@ -78,6 +78,7 @@
     "agentTools": [
       "get_merchant_state",
       "update_order_status",
+      "close_order",
       "toggle_item_sold_out",
       "add_weighed_luwei",
       "set_shop_status",
